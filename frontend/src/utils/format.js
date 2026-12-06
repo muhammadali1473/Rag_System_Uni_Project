@@ -9,10 +9,12 @@ export const timeAgo = (iso) => {
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`
   return `${Math.floor(s / 86400)}d ago`
 }
-export const CHART_COLORS = ['#6366f1', '#8b5cf6', '#a78bfa', '#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#fb7185', '#94a3b8']
+// Gold family for charts
+export const CHART_COLORS = ['#c8a24c', '#e6d08c', '#8f6d26', '#f3eee2', '#b08a35', '#a39a86', '#dcc276', '#6e5420', '#d2b05c']
 export const toChartData = (obj = {}) => Object.entries(obj || {}).map(([name, value]) => ({ name, value }))
 export const STATUS_STYLE = {
-  processed: 'bg-emerald-500/15 text-emerald-500', processing: 'bg-amber-500/15 text-amber-500',
-  queued: 'bg-sky-500/15 text-sky-500', failed: 'bg-rose-500/15 text-rose-500',
+  processed: 'bg-emerald-500/12 text-emerald-500', processing: 'bg-brand-500/15 text-brand-500',
+  queued: 'bg-brand-500/10 text-brand-500', failed: 'bg-rose-500/12 text-rose-400',
 }
+export const MODE_LABEL = { document: 'Documents', web: 'Web', combined: 'Both' }
 export const downloadHref = (url) => url

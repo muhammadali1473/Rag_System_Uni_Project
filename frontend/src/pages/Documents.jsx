@@ -1,23 +1,30 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import {
-  CheckSquare, Download, FileText, GitCompare, HelpCircle, LayoutGrid, List, RefreshCw, ScanText, Search, Square, Tag, Trash2,
-  UploadCloud, Wand2, X,
-} from 'lucide-react'
+import { CheckSquare, Download, FileText, GitCompare, HelpCircle, LayoutGrid, List, RefreshCw, Search, Square, Tag, Trash2, UploadCloud, Wand2, X } from 'lucide-react'
 import { PageWrap } from '../layouts/AppLayout'
-import { Bar, Badge, Button, Card, Drawer, Empty, ErrorNote, Note, PageHeader, Progress, Select, Skeleton, Spinner, cx } from '../components/ui'
+import { Bar, Badge, Button, Card, Drawer, Dots, Empty, ErrorNote, Note, PageHeader, Progress, Select, Skeleton, cx } from '../components/ui'
 import Markdown from '../components/Markdown'
 import { useApp } from '../context/AppContext'
 import { useAsync, useDebounced, usePolling } from '../hooks/useAsync'
 import { api, errMsg } from '../services/api'
-import { STATUS_STYLE, fmtBytes, fmtNum, pct, timeAgo } from '../utils/format'
+import { STATUS_STYLE, fmtBytes, fmtNum, timeAgo } from '../utils/format'
 
+const EASE = [0.22, 1, 0.36, 1]
 const ACCEPT = '.pdf,.ppt,.pptx,.doc,.docx,.txt,.csv,.xlsx,.xls,.md,.markdown,.json,.html,.htm,.rtf,.png,.jpg,.jpeg,.tiff,.bmp'
-const SUMMARY_FORMATS = ['paragraph', 'bullets', 'key_points', 'concepts', 'definitions', 'topics', 'research_explanation', 'exam_notes']
-const QUESTION_KINDS = ['mcq', 'short', 'long', 'flashcards', 'exam_notes']
+const SUMMARY_FORMATS = [
+  { value: 'paragraph', label: 'Paragraph' }, { value: 'bullets', label: 'Bullet points' }, { value: 'key_points', label: 'Key points' },
+  { value: 'concepts', label: 'Concepts' }, { value: 'definitions', label: 'Definitions' }, { value: 'topics', label: 'Topics' },
+  { value: 'research_explanation', label: 'Paper explained' }, { value: 'exam_notes', label: 'Exam notes' },
+]
+const QUESTION_KINDS = [
+  { value: 'mcq', label: 'Multiple choice' }, { value: 'short', label: 'Short answer' }, { value: 'long', label: 'Long answer' },
+  { value: 'flashcards', label: 'Flashcards' }, { value: 'exam_notes', label: 'Exam notes' },
+]
+const METHODS = [{ value: 'both', label: 'Both' }, { value: 'tfidf', label: 'Keywords' }, { value: 'semantic', label: 'Meaning' }]
+const STATUS_LABEL = { processed: 'Ready', processing: 'Processing', queued: 'Queued', failed: 'Failed' }
 
 function StatusBadge({ d }) {
-  return <span className={cx('chip', STATUS_STYLE[d.status])}>{d.status}{d.status === 'processing' || d.status === 'queued' ? ` ${d.progress}%` : ''}</span>
+  return <span className={cx('chip', STATUS_STYLE[d.status])}>{STATUS_LABEL[d.status] || d.status}{d.status === 'processing' || d.status === 'queued' ? ` ${d.progress}%` : ''}</span>
 }
 
 /* ---------------- detail drawer ---------------- */
@@ -32,26 +39,26 @@ function DocDetail({ id, onClose, onChanged, categories }) {
     setBusy(name)
     try { await fn() } catch (e) { toast(errMsg(e), 'error') } finally { setBusy('') }
   }
-  const saveCat = wrap('cat', async () => { await api.patchDocument(id, { category: cat }); toast('Category updated', 'success'); onChanged(); reload() })
-  const reprocess = wrap('re', async () => { await api.reprocess(id); toast('Reprocessing started', 'info'); onChanged(); reload() })
+  const saveCat = wrap('cat', async () => { await api.patchDocument(id, { category: cat }); toast('Saved', 'success'); onChanged(); reload() })
+  const reprocess = wrap('re', async () => { await api.reprocess(id); toast('Reprocessing', 'info'); onChanged(); reload() })
 
   return (
     <Drawer open onClose={onClose} title={d?.filename || 'Document'} width="max-w-3xl">
       {loading && !d ? <div className="space-y-3"><Skeleton className="h-6 w-1/2" /><Skeleton className="h-40" /></div> : error ? <ErrorNote onRetry={reload}>{error}</ErrorNote> : d && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <StatusBadge d={d} /><Badge>{d.file_type.toUpperCase()}</Badge><span className="muted">{fmtBytes(d.size_bytes)} · {d.page_count} pages/sections · {fmtNum(d.word_count)} words</span>
-            {d.used_ocr && <Badge className="!bg-amber-500/15 !text-amber-500">OCR used</Badge>}
+            <StatusBadge d={d} /><Badge>{d.file_type.toUpperCase()}</Badge><span className="muted">{fmtBytes(d.size_bytes)} · {fmtNum(d.word_count)} words</span>
+            {d.used_ocr && <Badge>Scanned</Badge>}
           </div>
           {d.error && <ErrorNote>{d.error}</ErrorNote>}
           {d.metadata?.warnings?.length > 0 && <Note tone="warn">{d.metadata.warnings.join(' ')}</Note>}
 
           <div className="flex flex-wrap gap-2">
-            <a className="btn-ghost" href={api.fileUrl(d.id)}><Download size={15} />Download</a>
+            <a className="btn-ghost" href={api.fileUrl(d.id)}><Download size={15} strokeWidth={1.6} />Download</a>
             <Button icon={RefreshCw} loading={busy === 're'} onClick={reprocess}>Reprocess</Button>
           </div>
 
-          <Card className="p-3">
+          <Card className="p-4">
             <label className="label">Category</label>
             <div className="flex gap-2"><input className="input" list="cats" defaultValue={d.category} onChange={(e) => setCat(e.target.value)} />
               <datalist id="cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
@@ -59,27 +66,29 @@ function DocDetail({ id, onClose, onChanged, categories }) {
           </Card>
 
           <div className="flex gap-1 border-b" style={{ borderColor: 'var(--line)' }}>
-            {[['text', 'Extracted text'], ['chunks', `Chunks (${d.chunks.length})`], ['headings', `Headings (${d.headings.length})`], ['tables', `Tables (${d.tables.length})`], ['meta', 'Metadata']].map(([k, l]) => (
-              <button key={k} onClick={() => setTab(k)} className={cx('border-b-2 px-3 py-2 text-sm font-medium', tab === k ? 'border-brand-500 text-brand-500' : 'muted border-transparent')}>{l}</button>))}
+            {[['text', 'Text'], ['chunks', `Sections (${d.chunks.length})`], ['headings', `Headings (${d.headings.length})`], ['tables', `Tables (${d.tables.length})`], ['meta', 'Details']].map(([k, l]) => (
+              <button key={k} onClick={() => setTab(k)} className={cx('relative px-3 py-2 text-sm font-medium transition-colors', tab === k ? 'text-brand-500' : 'muted hover:text-current')}>
+                {l}{tab === k && <motion.span layoutId="doc-tab" className="absolute inset-x-0 -bottom-px h-[2px] bg-brand-500" />}
+              </button>))}
           </div>
-          {tab === 'text' && <pre className="scroll-thin max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-xl bg-slate-100 p-3 text-xs leading-5 dark:bg-black/30">{d.extracted_text?.slice(0, 20000) || '(no text)'}</pre>}
+          {tab === 'text' && <pre className="scroll-thin max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-xl p-4 text-xs leading-6" style={{ background: 'var(--raised)' }}>{d.extracted_text?.slice(0, 20000) || '(no text)'}</pre>}
           {tab === 'chunks' && <div className="space-y-2">{d.chunks.slice(0, 60).map((c) => (
-            <div key={c.id} className="rounded-xl border p-3 text-xs" style={{ borderColor: 'var(--line)' }}>
-              <div className="muted mb-1 flex gap-2"><span>#{c.index}</span>{c.page && <span>page {c.page}</span>}<span>{c.tokens} tokens</span>{c.cluster_id != null && <Badge>cluster {c.cluster_id}</Badge>}</div>{c.text}</div>))}
-            {d.chunks.length > 60 && <div className="muted text-xs">Showing first 60 of {d.chunks.length} chunks.</div>}</div>}
-          {tab === 'headings' && (d.headings.length ? <ul className="space-y-1 text-sm">{d.headings.map((h, i) => <li key={i} style={{ paddingLeft: (h.level - 1) * 14 }}>{h.text} <span className="muted text-xs">p.{h.page}</span></li>)}</ul> : <Empty title="No headings detected" />)}
+            <div key={c.id} className="rounded-xl border p-3 text-xs leading-5" style={{ borderColor: 'var(--line)' }}>
+              <div className="muted mb-1 flex gap-2"><span>#{c.index + 1}</span>{c.page && <span>page {c.page}</span>}</div>{c.text}</div>))}
+            {d.chunks.length > 60 && <div className="muted text-xs">Showing first 60 of {d.chunks.length}.</div>}</div>}
+          {tab === 'headings' && (d.headings.length ? <ul className="space-y-1 text-sm">{d.headings.map((h, i) => <li key={i} style={{ paddingLeft: (h.level - 1) * 14 }}>{h.text} <span className="muted text-xs">p.{h.page}</span></li>)}</ul> : <Empty title="No headings" />)}
           {tab === 'tables' && (d.tables.length ? d.tables.map((t, i) => (
-            <div key={i} className="mb-4 overflow-x-auto"><div className="muted mb-1 text-xs">Table {i + 1} · page/sheet {t.page}{t.sheet ? ` · ${t.sheet}` : ''}</div>
+            <div key={i} className="mb-4 overflow-x-auto"><div className="muted mb-1 text-xs">Table {i + 1}{t.sheet ? ` · ${t.sheet}` : ''}</div>
               <table className="w-full text-xs"><tbody>{t.rows.slice(0, 30).map((r, ri) => <tr key={ri} className={ri === 0 ? 'font-semibold' : ''}>{r.map((c, ci) => <td key={ci} className="border px-2 py-1" style={{ borderColor: 'var(--line)' }}>{c}</td>)}</tr>)}</tbody></table></div>
-          )) : <Empty title="No tables extracted" />)}
-          {tab === 'meta' && <pre className="overflow-auto rounded-xl bg-slate-100 p-3 text-xs dark:bg-black/30">{JSON.stringify(d.metadata, null, 2)}</pre>}
+          )) : <Empty title="No tables" />)}
+          {tab === 'meta' && <pre className="overflow-auto rounded-xl p-4 text-xs" style={{ background: 'var(--raised)' }}>{JSON.stringify(d.metadata, null, 2)}</pre>}
         </div>
       )}
     </Drawer>
   )
 }
 
-/* ---------------- intelligence modal ---------------- */
+/* ---------------- study tools ---------------- */
 function IntelPanel({ ids, names, onClose }) {
   const { toast } = useApp()
   const [kind, setKind] = useState('summarize')
@@ -104,36 +113,36 @@ function IntelPanel({ ids, names, onClose }) {
     } catch (e) { toast(errMsg(e), 'error') } finally { setLoading(false) }
   }
   return (
-    <Drawer open onClose={onClose} title={`Document intelligence · ${ids.length} selected`} width="max-w-3xl">
-      <div className="space-y-4">
+    <Drawer open onClose={onClose} title="Study tools" width="max-w-3xl">
+      <div className="space-y-5">
         <div className="muted text-xs">{names.join(', ')}</div>
         <div className="flex gap-2">
-          {[['summarize', Wand2, 'Summarize'], ['questions', HelpCircle, 'Questions'], ['compare', GitCompare, 'Compare']].map(([k, I, l]) => (
+          {[['summarize', Wand2, 'Summarise'], ['questions', HelpCircle, 'Questions'], ['compare', GitCompare, 'Compare']].map(([k, I, l]) => (
             <Button key={k} variant={kind === k ? 'primary' : 'ghost'} icon={I} onClick={() => { setKind(k); setOut(null) }} disabled={k === 'compare' && ids.length < 2}>{l}</Button>))}
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {kind === 'summarize' && <><div className="sm:col-span-1"><label className="label">Output format</label><Select value={fmt} onChange={setFmt} options={SUMMARY_FORMATS} /></div>
-            <div className="sm:col-span-2"><label className="label">Extra instructions</label><input className="input" value={instr} onChange={(e) => setInstr(e.target.value)} placeholder="optional" /></div></>}
+        <div className="grid gap-4 sm:grid-cols-3">
+          {kind === 'summarize' && <><div><label className="label">Format</label><Select value={fmt} onChange={setFmt} options={SUMMARY_FORMATS} /></div>
+            <div className="sm:col-span-2"><label className="label">Notes</label><input className="input" value={instr} onChange={(e) => setInstr(e.target.value)} placeholder="Optional" /></div></>}
           {kind === 'questions' && <><div><label className="label">Type</label><Select value={qKind} onChange={setQKind} options={QUESTION_KINDS} /></div>
-            <div><label className="label">Count</label><input type="number" min="1" max="25" className="input" value={count} onChange={(e) => setCount(e.target.value)} /></div>
-            <div><label className="label">Difficulty</label><Select value={diff} onChange={setDiff} options={['easy', 'medium', 'hard']} /></div></>}
-          {kind === 'compare' && <div><label className="label">Similarity method</label><Select value={method} onChange={setMethod} options={['both', 'tfidf', 'semantic']} /></div>}
+            <div><label className="label">How many</label><input type="number" min="1" max="25" className="input" value={count} onChange={(e) => setCount(e.target.value)} /></div>
+            <div><label className="label">Level</label><Select value={diff} onChange={setDiff} options={[{ value: 'easy', label: 'Easy' }, { value: 'medium', label: 'Medium' }, { value: 'hard', label: 'Hard' }]} /></div></>}
+          {kind === 'compare' && <div><label className="label">Method</label><Select value={method} onChange={setMethod} options={METHODS} /></div>}
         </div>
         <Button variant="primary" loading={loading} onClick={go} icon={Wand2}>Run</Button>
-        {loading && <div className="muted flex items-center gap-2 text-sm"><Spinner /> Working…</div>}
+        {loading && <Dots />}
         {out?.compare && (
-          <Card className="p-3">
-            <div className="mb-2 text-sm font-medium">Measured similarity (real scores)</div>
-            <div className="space-y-2">{out.compare.pairs.map((p, i) => (
+          <Card className="p-4">
+            <div className="label">Similarity</div>
+            <div className="space-y-3">{out.compare.pairs.map((p, i) => (
               <div key={i} className="rounded-xl border p-3 text-sm" style={{ borderColor: 'var(--line)' }}>
-                <div className="mb-1 font-medium">{p.a} ↔ {p.b}</div>
-                {p.tfidf_cosine != null && <Bar label="TF-IDF cosine" value={p.tfidf_cosine} />}
-                {p.semantic_cosine != null && <div className="mt-2"><Bar label="Semantic cosine (MiniLM)" value={p.semantic_cosine} /></div>}
-                {p.shared_terms?.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{p.shared_terms.map((t) => <Badge key={t}>{t}</Badge>)}</div>}
+                <div className="mb-2 font-medium">{p.a} and {p.b}</div>
+                {p.tfidf_cosine != null && <Bar label="Keyword match" value={p.tfidf_cosine} />}
+                {p.semantic_cosine != null && <div className="mt-2"><Bar label="Meaning match" value={p.semantic_cosine} /></div>}
+                {p.shared_terms?.length > 0 && <div className="mt-3 flex flex-wrap gap-1">{p.shared_terms.map((t) => <Badge key={t}>{t}</Badge>)}</div>}
               </div>))}</div>
           </Card>)}
         {out?.err && <Note tone="warn">{out.err}</Note>}
-        {out?.md && <Card className="p-4"><Markdown>{out.md}</Markdown></Card>}
+        {out?.md && <Card className="p-5"><Markdown>{out.md}</Markdown></Card>}
       </div>
     </Drawer>
   )
@@ -156,7 +165,7 @@ function UploadZone({ onUploaded }) {
     try {
       const r = await api.uploadDocuments(files, category, (p) => setQueue((q) => q.map((x) => (x.id === entry.id ? { ...x, progress: p } : x))))
       setRejected((x) => [...x, ...r.rejected])
-      if (r.accepted.length) toast(`${r.accepted.length} file(s) uploaded — processing in the background`, 'success')
+      if (r.accepted.length) toast(`${r.accepted.length} file(s) uploaded`, 'success')
       onUploaded()
     } catch (e) { toast(errMsg(e), 'error') }
     setTimeout(() => setQueue((q) => q.filter((x) => x.id !== entry.id)), 1200)
@@ -164,30 +173,32 @@ function UploadZone({ onUploaded }) {
 
   return (
     <div>
-      <div onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
+      <motion.div onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); start(e.dataTransfer.files) }}
         onClick={() => inputRef.current?.click()}
-        className={cx('card cursor-pointer border-2 border-dashed p-8 text-center transition', drag ? 'border-brand-500 bg-brand-500/10' : 'hover:border-brand-500/60')}>
+        animate={{ scale: drag ? 1.01 : 1 }} transition={{ duration: 0.25, ease: EASE }}
+        className={cx('relative cursor-pointer overflow-hidden rounded-2xl border border-dashed p-10 text-center transition-colors duration-300')}
+        style={{ borderColor: drag ? 'rgba(200,162,76,.9)' : 'rgba(200,162,76,.35)', background: drag ? 'rgba(200,162,76,.08)' : 'var(--surface)' }}>
         <input ref={inputRef} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { start(e.target.files); e.target.value = '' }} />
-        <motion.div animate={{ y: drag ? -4 : 0 }} className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-brand-500/15 text-brand-500"><UploadCloud /></motion.div>
-        <div className="font-medium">Drop files here or click to browse</div>
-        <div className="muted mt-1 text-xs">PDF · PPT/PPTX · DOC/DOCX · TXT · CSV · XLSX · Markdown · images (OCR) — multiple files supported</div>
-        <div className="mt-3 flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
-          <span className="muted text-xs">Category:</span>
-          <input className="input !w-48 !py-1" value={category} onChange={(e) => setCategory(e.target.value)} />
+        <motion.div animate={{ y: drag ? -6 : [0, -5, 0] }} transition={drag ? { duration: 0.2 } : { duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+          className="mx-auto mb-4 w-fit text-brand-500"><UploadCloud size={34} strokeWidth={1.2} /></motion.div>
+        <div className="font-display text-2xl font-semibold">Drop files here or <span className="gradient-text">browse</span></div>
+        <div className="mt-4 flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
+          <span className="label !mb-0">Category</span>
+          <input className="input !w-44 !py-1" value={category} onChange={(e) => setCategory(e.target.value)} />
         </div>
-      </div>
+      </motion.div>
       <AnimatePresence>
         {queue.map((q) => (
           <motion.div key={q.id} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-2 overflow-hidden">
-            <div className="card p-3 text-sm"><div className="mb-1 flex justify-between"><span className="truncate">{q.names.join(', ')}</span><span className="muted">{q.progress}%</span></div><Progress value={q.progress} /></div>
+            <div className="card p-3 text-sm"><div className="mb-2 flex justify-between"><span className="truncate">{q.names.join(', ')}</span><span className="muted">{q.progress}%</span></div><Progress value={q.progress} /></div>
           </motion.div>))}
       </AnimatePresence>
       {rejected.length > 0 && (
         <div className="mt-2 space-y-1">{rejected.map((r, i) => (
-          <div key={i} className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-500">
-            <X size={14} /><b>{r.filename}</b> — {r.reason}
-            <button className="ml-auto text-xs underline" onClick={() => setRejected((x) => x.filter((_, j) => j !== i))}>dismiss</button></div>))}</div>)}
+          <div key={i} className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-400">
+            <X size={14} /><b>{r.filename}</b> {r.reason}
+            <button className="ml-auto text-xs underline" onClick={() => setRejected((x) => x.filter((_, j) => j !== i))}>Dismiss</button></div>))}</div>)}
     </div>
   )
 }
@@ -216,58 +227,62 @@ export default function Documents() {
   const types = useMemo(() => [...new Set((all.data?.documents || []).map((d) => d.file_type))], [all.data])
   const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
   const del = async (d) => {
-    if (!window.confirm(`Delete “${d.filename}”? Its chunks and vectors will be removed.`)) return
-    try { const r = await api.deleteDocument(d.id); toast(`Deleted (${r.vectors_removed} vectors removed)`, 'success'); setSelected((s) => s.filter((x) => x !== d.id)); refresh() } catch (e) { toast(errMsg(e), 'error') }
+    if (!window.confirm(`Delete "${d.filename}"?`)) return
+    try { await api.deleteDocument(d.id); toast('Deleted', 'success'); setSelected((s) => s.filter((x) => x !== d.id)); refresh() } catch (e) { toast(errMsg(e), 'error') }
   }
   const selDocs = docs.filter((d) => selected.includes(d.id))
 
   return (
     <PageWrap>
-      <PageHeader title="My Documents" subtitle="Upload, process and explore your knowledge base. Extraction, chunking, embedding and indexing run in the background."
-        actions={<>
-          <Button icon={Wand2} variant="primary" disabled={!selDocs.some((d) => d.status === 'processed')} onClick={() => setIntel(true)}>Intelligence{selected.length ? ` (${selected.length})` : ''}</Button>
-        </>} />
+      <PageHeader title="Documents"
+        actions={<Button icon={Wand2} variant="primary" disabled={!selDocs.some((d) => d.status === 'processed')} onClick={() => setIntel(true)}>Study tools{selected.length ? ` (${selected.length})` : ''}</Button>} />
       <UploadZone onUploaded={refresh} />
 
-      <div className="my-5 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1"><Search size={15} className="muted absolute left-3 top-3" /><input className="input !pl-9" placeholder="Search by filename…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <Select className="!w-36" value={status} onChange={setStatus} options={[{ value: '', label: 'All statuses' }, 'processed', 'processing', 'queued', 'failed']} />
-        <Select className="!w-40" value={category} onChange={setCategory} options={[{ value: '', label: 'All categories' }, ...categories]} />
-        <Select className="!w-32" value={ftype} onChange={setFtype} options={[{ value: '', label: 'All types' }, ...types]} />
+      <div className="my-6 flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[200px] flex-1"><Search size={15} strokeWidth={1.5} className="muted absolute left-3 top-3" /><input className="input !pl-9" placeholder="Search files" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <Select className="!w-36" value={status} onChange={setStatus} options={[{ value: '', label: 'Any status' }, { value: 'processed', label: 'Ready' }, { value: 'processing', label: 'Processing' }, { value: 'queued', label: 'Queued' }, { value: 'failed', label: 'Failed' }]} />
+        <Select className="!w-40" value={category} onChange={setCategory} options={[{ value: '', label: 'Any category' }, ...categories]} />
+        <Select className="!w-32" value={ftype} onChange={setFtype} options={[{ value: '', label: 'Any type' }, ...types]} />
         <div className="flex rounded-xl border p-0.5" style={{ borderColor: 'var(--line)' }}>
-          {[['grid', LayoutGrid], ['table', List]].map(([k, I]) => <button key={k} onClick={() => setView(k)} className={cx('rounded-lg p-1.5', view === k ? 'bg-brand-500 text-white' : 'muted')}><I size={16} /></button>)}
+          {[['grid', LayoutGrid], ['table', List]].map(([k, I]) => (
+            <button key={k} onClick={() => setView(k)} aria-label={k} className={cx('relative rounded-[10px] p-1.5 transition-colors', view === k ? 'text-[#1a1408]' : 'muted')}>
+              {view === k && <motion.span layoutId="view-pill" className="absolute inset-0 rounded-[10px] bg-brand-500" />}<I size={16} strokeWidth={1.6} className="relative" /></button>))}
         </div>
       </div>
       <ErrorNote onRetry={reload}>{error}</ErrorNote>
 
-      {loading && !data ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-40" />)}</div>
-        : docs.length === 0 ? <Card><Empty icon={FileText} title="No documents found" hint="Upload documents above to build your knowledge base." /></Card>
+      {loading && !data ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-44" />)}</div>
+        : docs.length === 0 ? <Card><Empty icon={FileText} title="No documents" /></Card>
           : view === 'grid' ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {docs.map((d) => (
-                <motion.div layout key={d.id} className={cx('card cursor-pointer p-4 transition hover:border-brand-500/60', selected.includes(d.id) && 'ring-2 ring-brand-500')} onClick={() => setOpen(d.id)}>
-                  <div className="mb-2 flex items-start gap-2">
-                    <button className="mt-0.5 text-brand-500" onClick={(e) => { e.stopPropagation(); toggle(d.id) }}>{selected.includes(d.id) ? <CheckSquare size={17} /> : <Square size={17} className="muted" />}</button>
-                    <div className="min-w-0 flex-1"><div className="truncate font-medium">{d.filename}</div><div className="muted text-xs">{fmtBytes(d.size_bytes)} · {timeAgo(d.created_at)}</div></div>
-                    <Badge>{d.file_type}</Badge>
-                  </div>
-                  <p className="muted mb-3 line-clamp-3 min-h-[3.75rem] text-xs leading-5">{d.status === 'failed' ? d.error : d.preview || 'Waiting for extraction…'}</p>
-                  {(d.status === 'processing' || d.status === 'queued') && <Progress value={d.progress} className="mb-2" />}
-                  <div className="flex flex-wrap items-center gap-1.5"><StatusBadge d={d} /><Badge className="!bg-slate-500/15 !text-slate-500 dark:!text-slate-300">{d.category}</Badge>
-                    <button className="ml-auto text-rose-500" onClick={(e) => { e.stopPropagation(); del(d) }}><Trash2 size={15} /></button></div>
-                </motion.div>))}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <AnimatePresence>
+                {docs.map((d, i) => (
+                  <motion.div layout key={d.id} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.5, delay: Math.min(i, 9) * 0.06, ease: EASE }}
+                    className={cx('card card-hover cursor-pointer p-5', selected.includes(d.id) && '!border-brand-500 shadow-glow')} onClick={() => setOpen(d.id)}>
+                    <div className="mb-3 flex items-start gap-2">
+                      <button className="mt-0.5 text-brand-500" aria-label="Select" onClick={(e) => { e.stopPropagation(); toggle(d.id) }}>{selected.includes(d.id) ? <CheckSquare size={17} strokeWidth={1.5} /> : <Square size={17} strokeWidth={1.5} className="muted" />}</button>
+                      <div className="min-w-0 flex-1"><div className="truncate font-medium">{d.filename}</div><div className="muted text-xs">{fmtBytes(d.size_bytes)} · {timeAgo(d.created_at)}</div></div>
+                      <Badge>{d.file_type}</Badge>
+                    </div>
+                    <p className="muted mb-4 line-clamp-3 min-h-[3.75rem] text-xs leading-5">{d.status === 'failed' ? d.error : d.preview || 'Processing'}</p>
+                    {(d.status === 'processing' || d.status === 'queued') && <Progress value={d.progress} className="mb-3" />}
+                    <div className="flex flex-wrap items-center gap-1.5"><StatusBadge d={d} />{d.category !== 'Uncategorized' && <Badge className="!bg-transparent border" >{d.category}</Badge>}
+                      <button className="muted ml-auto transition hover:text-rose-400" aria-label="Delete" onClick={(e) => { e.stopPropagation(); del(d) }}><Trash2 size={15} strokeWidth={1.5} /></button></div>
+                  </motion.div>))}
+              </AnimatePresence>
             </div>
           ) : (
             <Card className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="muted border-b text-left text-xs uppercase" style={{ borderColor: 'var(--line)' }}>{['', 'File', 'Type', 'Category', 'Status', 'Pages', 'Words', 'Size', ''].map((h, i) => <th key={i} className="px-3 py-2">{h}</th>)}</tr></thead>
+                <thead><tr className="muted border-b text-left" style={{ borderColor: 'var(--line)' }}>{['', 'File', 'Type', 'Category', 'Status', 'Pages', 'Words', 'Size', ''].map((h, i) => <th key={i} className="label !mb-0 px-3 py-3">{h}</th>)}</tr></thead>
                 <tbody>{docs.map((d) => (
-                  <tr key={d.id} className="cursor-pointer border-b hover:bg-slate-100/60 dark:hover:bg-white/5" style={{ borderColor: 'var(--line)' }} onClick={() => setOpen(d.id)}>
-                    <td className="px-3 py-2" onClick={(e) => { e.stopPropagation(); toggle(d.id) }}>{selected.includes(d.id) ? <CheckSquare size={16} className="text-brand-500" /> : <Square size={16} className="muted" />}</td>
-                    <td className="max-w-[260px] truncate px-3 py-2 font-medium">{d.filename}</td><td className="px-3 py-2">{d.file_type}</td><td className="px-3 py-2">{d.category}</td>
-                    <td className="px-3 py-2"><StatusBadge d={d} /></td><td className="px-3 py-2 tabular-nums">{d.page_count}</td><td className="px-3 py-2 tabular-nums">{fmtNum(d.word_count)}</td>
-                    <td className="px-3 py-2">{fmtBytes(d.size_bytes)}</td>
-                    <td className="px-3 py-2"><button className="text-rose-500" onClick={(e) => { e.stopPropagation(); del(d) }}><Trash2 size={15} /></button></td>
+                  <tr key={d.id} className="cursor-pointer border-b transition-colors hover:bg-brand-500/8" style={{ borderColor: 'var(--line)' }} onClick={() => setOpen(d.id)}>
+                    <td className="px-3 py-3" onClick={(e) => { e.stopPropagation(); toggle(d.id) }}>{selected.includes(d.id) ? <CheckSquare size={16} strokeWidth={1.5} className="text-brand-500" /> : <Square size={16} strokeWidth={1.5} className="muted" />}</td>
+                    <td className="max-w-[260px] truncate px-3 py-3 font-medium">{d.filename}</td><td className="px-3 py-3">{d.file_type}</td><td className="px-3 py-3">{d.category}</td>
+                    <td className="px-3 py-3"><StatusBadge d={d} /></td><td className="px-3 py-3 tabular-nums">{d.page_count}</td><td className="px-3 py-3 tabular-nums">{fmtNum(d.word_count)}</td>
+                    <td className="px-3 py-3">{fmtBytes(d.size_bytes)}</td>
+                    <td className="px-3 py-3"><button className="muted transition hover:text-rose-400" aria-label="Delete" onClick={(e) => { e.stopPropagation(); del(d) }}><Trash2 size={15} strokeWidth={1.5} /></button></td>
                   </tr>))}</tbody>
               </table>
             </Card>)}

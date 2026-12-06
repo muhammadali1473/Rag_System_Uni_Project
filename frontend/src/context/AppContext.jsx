@@ -6,7 +6,7 @@ const Ctx = createContext(null)
 export const useApp = () => useContext(Ctx)
 
 const ICONS = { success: CheckCircle2, error: AlertTriangle, info: Info }
-const COLORS = { success: 'text-emerald-400', error: 'text-rose-400', info: 'text-brand-400' }
+const COLORS = { success: 'text-emerald-400', error: 'text-rose-400', info: 'text-brand-500' }
 
 export function AppProvider({ children }) {
   const [theme, setTheme] = useState(() => {
@@ -39,9 +39,9 @@ export function AppProvider({ children }) {
           {toasts.map((t) => {
             const Icon = ICONS[t.type]
             return (
-              <motion.div key={t.id} initial={{ opacity: 0, y: 12, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 40 }} className="card flex items-start gap-2 p-3 text-sm shadow-xl">
-                <Icon size={18} className={`mt-0.5 shrink-0 ${COLORS[t.type]}`} />
+              <motion.div key={t.id} initial={{ opacity: 0, y: 14, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ease: [0.22, 1, 0.36, 1], duration: .4 }}
+                exit={{ opacity: 0, x: 40 }} className="card flex items-start gap-3 p-4 text-sm shadow-soft" style={{ borderLeft: '2px solid rgb(var(--b500))' }}>
+                <Icon size={18} strokeWidth={1.6} className={`mt-0.5 shrink-0 ${COLORS[t.type]}`} />
                 <div className="flex-1 break-words">{t.message}</div>
                 <button onClick={() => dismiss(t.id)} className="muted hover:text-current"><X size={14} /></button>
               </motion.div>

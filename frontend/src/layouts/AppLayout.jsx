@@ -1,29 +1,37 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import {
-  BarChart3, Brain, Database, FileText, FlaskConical, History, LayoutDashboard, Menu, MessageSquarePlus, Moon,
-  Network, Search, Settings, Sparkles, Sun, X,
-} from 'lucide-react'
+import { FileText, History, LayoutDashboard, Menu, MessageSquarePlus, Moon, Sun, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { api } from '../services/api'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/chat', label: 'New Chat', icon: MessageSquarePlus, newChat: true },
-  { to: '/documents', label: 'My Documents', icon: FileText },
+  { to: '/documents', label: 'Documents', icon: FileText },
   { to: '/history', label: 'History', icon: History },
 ]
 
+export function LogoMark({ size = 34 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="gold-mark" x1="4" y1="4" x2="28" y2="28">
+          <stop stopColor="#f0dc9c" /><stop offset=".55" stopColor="#c8a24c" /><stop offset="1" stopColor="#8f6d26" />
+        </linearGradient>
+      </defs>
+      <path d="M16 2.5 29.5 16 16 29.5 2.5 16z" stroke="url(#gold-mark)" strokeWidth="1.2" />
+      <path d="M16 9l7 7-7 7-7-7z" fill="url(#gold-mark)" />
+    </svg>
+  )
+}
+
 export function Logo() {
   return (
-    <div className="flex items-center gap-2.5">
-      <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-fuchsia-500 shadow-glow">
-        <Brain size={19} className="text-white" />
-      </div>
-      <div className="leading-tight">
-        <div className="text-[17px] font-semibold tracking-tight">Intelli<span className="gradient-text">RAG</span></div>
-        <div className="muted text-[10px] uppercase tracking-widest">Research Intelligence</div>
+    <div className="flex items-center gap-3">
+      <motion.div whileHover={{ rotate: 90 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}><LogoMark /></motion.div>
+      <div className="font-display text-[26px] font-semibold leading-none tracking-wide">
+        Intelli<span className="gradient-text">RAG</span>
       </div>
     </div>
   )
@@ -34,26 +42,38 @@ function SidebarBody({ onNavigate }) {
   const nav = useNavigate()
   return (
     <div className="flex h-full flex-col">
-      <div className="p-4"><Logo /></div>
-      <nav className="scroll-thin flex-1 space-y-0.5 overflow-y-auto px-3">
-        {NAV.map((n, i) => n === null
-          ? <div key={i} className="my-2 border-t" style={{ borderColor: 'var(--line)' }} />
-          : (
-            <NavLink key={n.to + n.label} to={n.to} end={n.end}
-              onClick={(e) => {
-                onNavigate?.()
-                if (n.newChat) { e.preventDefault(); nav('/chat', { state: { fresh: Date.now() } }) }
-              }}
-              className={({ isActive }) => `group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
-                isActive && !n.newChat ? 'bg-brand-500/15 text-brand-500' : 'muted hover:bg-slate-100 hover:text-current dark:hover:bg-white/5'}`}>
-              <n.icon size={17} />{n.label}
-            </NavLink>
-          ))}
+      <div className="px-6 pb-4 pt-7"><Logo /></div>
+      <div className="mx-6 h-px bg-gradient-to-r from-brand-500/40 to-transparent" />
+      <nav className="scroll-thin flex-1 space-y-1 overflow-y-auto px-3 py-5">
+        {NAV.map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.end}
+            onClick={(e) => {
+              onNavigate?.()
+              if (n.newChat) { e.preventDefault(); nav('/chat', { state: { fresh: Date.now() } }) }
+            }}
+            className="group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium">
+            {({ isActive }) => {
+              const on = isActive && !n.newChat
+              return (
+                <>
+                  {on && (
+                    <motion.span layoutId="nav-active" transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                      className="absolute inset-0 rounded-xl border bg-brand-500/10" style={{ borderColor: 'rgba(200,162,76,.3)' }}>
+                      <span className="absolute left-0 top-2.5 bottom-2.5 w-[2px] rounded-full bg-brand-500" />
+                    </motion.span>
+                  )}
+                  <n.icon size={17} strokeWidth={1.5} className={`relative transition-colors ${on ? 'text-brand-500' : 'muted group-hover:text-brand-500'}`} />
+                  <span className={`relative transition-colors ${on ? 'text-brand-500' : 'muted group-hover:text-current'}`}>{n.label}</span>
+                </>
+              )
+            }}
+          </NavLink>
+        ))}
       </nav>
-      <div className="flex items-center justify-between border-t p-3" style={{ borderColor: 'var(--line)' }}>
-        <span className="muted text-xs">v1.0 · Grok + FAISS</span>
-        <button onClick={toggleTheme} className="btn-ghost !p-2" title="Toggle theme">
-          {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+      <div className="p-4">
+        <button onClick={toggleTheme} className="btn-ghost w-full !justify-start gap-3 !px-3.5 text-sm">
+          {theme === 'dark' ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
+          <span className="muted">{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
         </button>
       </div>
     </div>
@@ -64,42 +84,53 @@ export default function AppLayout() {
   const [open, setOpen] = useState(false)
   const [offline, setOffline] = useState(false)
   const loc = useLocation()
+  const outlet = useOutlet()
+  const routeKey = loc.pathname.split('/')[1] || 'home' // /chat and /chat/:id share one page instance
   useEffect(() => { setOpen(false) }, [loc.pathname])
   useEffect(() => { api.health().then(() => setOffline(false)).catch(() => setOffline(true)) }, [loc.pathname])
 
   return (
-    <div className="flex h-full">
-      <aside className="hidden w-64 shrink-0 border-r lg:block" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
+    <div className="relative flex h-full overflow-clip">
+      <div className="orb orb-1" /><div className="orb orb-2" />
+
+      <aside className="relative z-10 hidden w-64 shrink-0 border-r lg:block" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
         <SidebarBody />
       </aside>
 
       <AnimatePresence>
         {open && (
           <>
-            <motion.div className="fixed inset-0 z-40 bg-black/50 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
+            <motion.div className="fixed inset-0 z-40 bg-black/60 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
             <motion.aside className="fixed left-0 top-0 z-50 h-full w-72 border-r lg:hidden" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}
               initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}>
-              <button className="btn-ghost absolute right-3 top-4 !p-1.5" onClick={() => setOpen(false)}><X size={16} /></button>
+              <button className="btn-ghost absolute right-3 top-5 !p-1.5" onClick={() => setOpen(false)} aria-label="Close menu"><X size={16} strokeWidth={1.6} /></button>
               <SidebarBody onNavigate={() => setOpen(false)} />
             </motion.aside>
           </>
         )}
       </AnimatePresence>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b px-4 py-3 lg:hidden" style={{ borderColor: 'var(--line)' }}>
-          <button className="btn-ghost !p-2" onClick={() => setOpen(true)}><Menu size={18} /></button>
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center gap-3 border-b px-4 py-3 lg:hidden" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
+          <button className="btn-ghost !p-2" onClick={() => setOpen(true)} aria-label="Open menu"><Menu size={18} strokeWidth={1.6} /></button>
           <Logo />
         </header>
-        {offline && (
-          <div className="border-b border-rose-500/30 bg-rose-500/10 px-4 py-2 text-center text-sm text-rose-500">
-            Backend unreachable. Start it with <code>uvicorn app.main:app --reload</code> in <code>backend/</code>
-            {' '}(or set VITE_API_BASE_URL).
-          </div>
-        )}
+        <AnimatePresence>
+          {offline && (
+            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden border-b border-rose-500/30 bg-rose-500/10 text-center text-sm text-rose-400">
+              <div className="px-4 py-2">Backend not reachable. Start it and refresh.</div>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <main className="scroll-thin relative flex-1 overflow-y-auto">
-          <div className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-72" />
-          <Outlet />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={routeKey} className="h-full"
+              initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
+              {outlet}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
     </div>
@@ -107,10 +138,7 @@ export default function AppLayout() {
 }
 
 export const PageWrap = ({ children, wide }) => (
-  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .25 }}
-    className={`relative mx-auto w-full px-4 py-6 md:px-8 md:py-8 ${wide ? 'max-w-[1500px]' : 'max-w-7xl'}`}>
+  <div className={`relative mx-auto w-full px-5 py-8 md:px-10 md:py-12 ${wide ? 'max-w-[1500px]' : 'max-w-7xl'}`}>
     {children}
-  </motion.div>
+  </div>
 )
-
-export { Search }
