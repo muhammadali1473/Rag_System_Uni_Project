@@ -4,7 +4,7 @@
 ---
 
 ## 1. Introduction
-IntelliRAG is a full-stack application that turns a student's uploaded documents (PDF, PPTX, DOCX, spreadsheets, text, scanned images) into a searchable, question-answering knowledge base. It combines Retrieval-Augmented Generation (RAG), classical Machine Learning (scikit-learn), Deep Learning (PyTorch transformer embeddings), NLP and a Data Science laboratory, with a React front end and a Python FastAPI back end.
+IntelliRAG is a full-stack application that turns a student's uploaded documents (PDF, PPTX, DOCX, spreadsheets, text, scanned images) into a searchable, question-answering knowledge base. It combines Retrieval-Augmented Generation (RAG), classical Machine Learning (scikit-learn), Deep Learning (PyTorch transformer embeddings), NLP and data-science modules, with a React front end and a Python FastAPI back end.
 
 ## 2. Problem Statement
 Course material is scattered over many files in many formats. Keyword search ignores meaning; general chatbots do not know the student's material and may fabricate answers and references. Students need answers that are (a) drawn from their own documents, (b) cited, and (c) transparent about what is and is not known.
@@ -22,7 +22,7 @@ Course material is scattered over many files in many formats. Keyword search ign
 Keyword search (Ctrl+F, file explorer), generic chatbots (no access to private documents, no citations), and "chat with PDF" tools that typically offer a single document, hide their methods and offer no analytics or ML transparency.
 
 ## 5. Proposed System
-IntelliRAG indexes many documents at once, retrieves by meaning, answers with numbered citations, offers document intelligence (summaries, comparisons, MCQs, flashcards), and exposes a laboratory that shows the preprocessing, vectors, models and metrics behind the scenes — all computed from the user's real data.
+IntelliRAG indexes many documents at once, retrieves by meaning, answers with numbered citations, offers document intelligence (summaries, comparisons, MCQs, flashcards), and provides ML, deep-learning and data-science modules (classification, clustering, similarity, embeddings, statistics, charts) in the back end, reachable through the REST API and verified by tests — all computed from real data. The web UI was deliberately kept simple: Dashboard, Chat, Documents and History.
 
 ## 6. System Architecture
 See `SYSTEM_ARCHITECTURE.md`. React SPA (Vercel) → FastAPI (Render) → SQLAlchemy DB + FAISS index; external calls to Grok and Tavily only from the back end.
@@ -52,13 +52,13 @@ TF-IDF + Logistic Regression and Multinomial Naive Bayes for classification into
 Cleaning (hyphen repair, whitespace), sentence splitting, regex tokenisation, stop-word removal, WordNet lemmatisation, keyword extraction (NLTK), named-entity recognition (spaCy), TF-IDF vectorisation, transformer tokenisation (WordPiece).
 
 ## 15. Transformer Architecture
-Token + positional embeddings → 6 × (multi-head self-attention + feed-forward, residual + layer-norm) → mean pooling → L2 normalisation. The Deep Learning Lab reads these facts from the loaded model object rather than hard-coding them.
+Token + positional embeddings → 6 × (multi-head self-attention + feed-forward, residual + layer-norm) → mean pooling → L2 normalisation. The `/api/dl/models` endpoint reads these facts from the loaded model object rather than hard-coding them.
 
 ## 16. RAG Workflow
 See `RAG_WORKFLOW.md`: extract → clean → chunk → embed → FAISS → query embedding → top-K → threshold → rerank → prompt → Grok → cited answer.
 
 ## 17. Grok API Integration (`services/grok_service.py`)
-HTTPS `POST {XAI_BASE_URL}/chat/completions` with `Authorization: Bearer <XAI_API_KEY>`, model from `XAI_MODEL`, `stream: true` for Server-Sent Events (`data: {...}` chunks, terminated by `[DONE]`). Errors (401, rate limit, network) are translated into clear messages. The key is read from the server environment only. Grok writes answers, summaries, comparisons and study material; it does not replace the ML/DL components.
+HTTPS `POST {XAI_BASE_URL}/chat/completions` with `Authorization: Bearer <XAI_API_KEY>`, model from `XAI_MODEL`, `stream: true` for Server-Sent Events (`data: {...}` chunks, terminated by `[DONE]`). Errors (401, rate limit, network) are translated into clear messages. The key is read from the server environment only. Grok writes answers, summaries, comparisons and study material; it does not replace the ML/DL components. The client is OpenAI-compatible, so any such provider works; during development it ran against Groq (`openai/gpt-oss-120b`) by changing `XAI_BASE_URL` and `XAI_MODEL`.
 
 ## 18. Vector Database
 FAISS `IndexIDMap2(IndexFlatIP)` on L2-normalised vectors (exact cosine search). Vector ids equal chunk primary keys so deletion is exact. The index is persisted and auto-rebuilt from embeddings stored in the DB. pgvector/Chroma are viable alternatives at larger scale.
@@ -77,7 +77,8 @@ Back end under `backend/app` (routes, services, rag, machine_learning, deep_lear
 * Single-user; no authentication (optional shared API key only).
 * Classifier accuracy depends on how many labelled examples the user supplies.
 * Tesseract, spaCy model and LibreOffice (legacy `.doc/.ppt`) must be installed separately.
-* Grok and Tavily require API keys and internet access.
+* Grok (or another LLM provider) and Tavily require API keys and internet access.
+* The ML/DL/data-science modules have no screens in the simplified UI; they are used through the API.
 * Exact FAISS search and in-process background tasks suit small/medium corpora, not millions of chunks.
 * No evaluation of answer faithfulness (e.g. RAGAS) yet.
 

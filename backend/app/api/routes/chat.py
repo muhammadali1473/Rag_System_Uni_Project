@@ -12,6 +12,7 @@ from app.rag.citations import public
 from app.rag.prompt_builder import STYLE_PRESETS
 from app.schemas.api import ChatRequest
 from app.services import grok_service
+from app.utils.timefmt import iso
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 logger = logging.getLogger(__name__)
@@ -56,7 +57,7 @@ def styles():
 def conversations(db: Session = Depends(get_db)):
     rows = db.query(Conversation).order_by(Conversation.updated_at.desc()).limit(200).all()
     return {"conversations": [{"id": c.id, "title": c.title, "mode": c.mode,
-                               "updated_at": c.updated_at.isoformat(), "message_count": len(c.messages)} for c in rows]}
+                               "updated_at": iso(c.updated_at), "message_count": len(c.messages)} for c in rows]}
 
 
 @router.get("/conversations/{cid}")
@@ -66,7 +67,7 @@ def get_conversation(cid: str, db: Session = Depends(get_db)):
         raise HTTPException(404, "Conversation not found")
     return {"id": c.id, "title": c.title, "mode": c.mode, "messages": [
         {"id": m.id, "role": m.role, "content": m.content, "sources": m.sources, "meta": m.meta,
-         "created_at": m.created_at.isoformat()} for m in c.messages]}
+         "created_at": iso(m.created_at)} for m in c.messages]}
 
 
 @router.delete("/conversations/{cid}")

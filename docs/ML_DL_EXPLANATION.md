@@ -39,7 +39,7 @@ Chunks are represented by their 384-d embeddings. K-Means repeatedly (1) assigns
 4. Mean pooling over tokens (ignoring padding).
 5. L2 normalisation → dot product = cosine similarity.
 
-The Deep Learning Lab shows the *live* architecture read from the loaded model (`config.hidden_size`, layers, heads, parameter count), the real tokenisation, embedding vectors, and timings.
+`GET /api/dl/models` returns the *live* architecture read from the loaded model (`config.hidden_size`, layers, heads, parameter count), the real tokenisation, embedding vectors, and timings.
 
 **Pretrained vs from scratch.** Pretrained = weights learnt earlier by the model's authors on huge data; we only run forward passes (`torch.no_grad()`, `model.eval()`). Training from scratch would randomly initialise weights and optimise them on our own corpus — far more data and compute than a student project has.
 

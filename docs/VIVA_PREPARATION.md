@@ -98,10 +98,12 @@ Short answers in simple English. Use the files in brackets to show the code.
 
 **42. What is OCR?** Reading text from images. Scanned PDF pages with no text layer are rendered and sent to Tesseract (if installed).
 
+**42b. Which LLM do you use?** Any OpenAI-compatible chat API. The code is written for xAI Grok; the demo currently runs on Groq (`openai/gpt-oss-120b`) by changing `XAI_BASE_URL` and `XAI_MODEL`. Note Groq (the company) is different from Grok (xAI).
+
 **43. What are the limitations?** Single-user (no login); Tesseract and spaCy model must be installed separately; classifier quality depends on how many labels you provide; Grok and Tavily need API keys; legacy `.doc/.ppt` need LibreOffice.
 
 **44. What would you improve?** User accounts, fine-tuning the embedding model, cross-encoder reranking, hybrid BM25 search, pgvector, background job queue (Celery), evaluation of RAG answers.
 
 ## G. Demo script (5 minutes)
 
-1. Dashboard (live counts). 2. Upload 3 PDFs/PPTX → watch progress. 3. Ask a multi-document question → show citations. 4. Data Science Lab: preprocessing + NumPy. 5. ML Lab: label ~6 docs/chunks per class → train → show confusion matrix; K-Means clusters. 6. DL Lab: model architecture, embeddings, semantic search. 7. Analytics charts.
+1. Dashboard (live counts). 2. Upload 3 PDFs/PPTX → watch progress. 3. Ask a multi-document question → show citations and the sources panel. 4. Ask something not in the documents → it says so. 5. Web mode → live Tavily sources. 6. History → reopen a conversation. 7. Open the API docs at `http://127.0.0.1:8000/docs` to show the ML/DL endpoints (`/api/ml/*`, `/api/dl/*`, `/api/data/*`) and run `pytest` to show the tests.

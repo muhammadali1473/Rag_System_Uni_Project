@@ -1,7 +1,9 @@
 # IntelliRAG – AI-Powered Research & Document Intelligence
 
-Upload many documents, ask questions with cited answers (Grok + RAG), and explore the ML, DL and data-science
-pipeline behind it in dedicated labs. Python/FastAPI back end, React/Vite front end.
+Upload many documents and ask questions with cited answers (RAG + an LLM). The app has four screens: **Dashboard, Chat,
+My Documents (upload) and History**. The ML, deep-learning and data-science modules (classifier, K-Means, similarity,
+embeddings, NumPy/Pandas, charts) live in the backend and are exposed through the REST API (`/docs`) and covered by tests.
+Python/FastAPI back end, React/Vite front end.
 
 ```
 Rag_system/
@@ -17,7 +19,7 @@ Rag_system/
 cd backend
 python -m venv venv
 venv\Scripts\python -m pip install -r requirements.txt
-copy .env.example .env          # add XAI_API_KEY (Grok) and optionally TAVILY_API_KEY
+copy .env.example .env          # add XAI_API_KEY (Grok, or any OpenAI-compatible key such as Groq) and optionally TAVILY_API_KEY
 venv\Scripts\python -m uvicorn app.main:app --reload     # API docs: http://127.0.0.1:8000/docs
 
 cd ..\frontend

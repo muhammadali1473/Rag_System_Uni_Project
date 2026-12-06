@@ -13,6 +13,11 @@ import seaborn as sns  # noqa: E402
 PALETTE = ["#6366f1", "#8b5cf6", "#a78bfa", "#38bdf8", "#34d399", "#fbbf24", "#f472b6", "#fb7185", "#94a3b8"]
 
 
+def _pal(n: int) -> list[str]:
+    """First n palette colours (cycled), so Seaborn never warns about surplus colours."""
+    return (PALETTE * (n // len(PALETTE) + 1))[:max(n, 1)]
+
+
 def _style(dark: bool = True) -> None:
     sns.set_theme(style="darkgrid" if dark else "whitegrid", palette=PALETTE)
     bg = "#0f1020" if dark else "#ffffff"
@@ -46,7 +51,7 @@ def bar_counts(series: pd.Series, title: str, xlabel: str, dark: bool = True) ->
     _style(dark)
     fig, ax = plt.subplots(figsize=(7, 4))
     sns.barplot(x=series.values, y=series.index.astype(str), hue=series.index.astype(str),
-                palette=PALETTE, legend=False, ax=ax, orient="h")
+                palette=_pal(len(series)), legend=False, ax=ax, orient="h")
     ax.set_title(title)
     ax.set_xlabel(xlabel)
     for i, v in enumerate(series.values):
@@ -108,7 +113,7 @@ def cluster_scatter(coords: np.ndarray, labels: list[int], title: str = "K-Means
         return _empty(title, "No clusters yet", dark)
     _style(dark)
     fig, ax = plt.subplots(figsize=(7, 5))
-    sns.scatterplot(x=coords[:, 0], y=coords[:, 1], hue=[f"Cluster {l}" for l in labels], palette=PALETTE,
+    sns.scatterplot(x=coords[:, 0], y=coords[:, 1], hue=[f"Cluster {l}" for l in labels], palette=_pal(len(set(labels))),
                     s=55, alpha=.85, ax=ax)
     ax.set_title(title)
     ax.set_xlabel("PC 1")

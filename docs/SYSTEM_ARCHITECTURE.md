@@ -17,7 +17,9 @@
                                             └──────────────────────────────────────────────┘
 ```
 
-All API keys (`XAI_API_KEY`, `TAVILY_API_KEY`) live only in the backend environment.
+All API keys (`XAI_API_KEY`, `TAVILY_API_KEY`) live only in the backend environment. The LLM client speaks the OpenAI-compatible chat protocol, so `XAI_BASE_URL`/`XAI_MODEL` can point at xAI Grok or another provider such as Groq.
+
+The vector store uses FAISS and falls back to an exact NumPy index if the FAISS native library cannot load (same exact cosine search).
 
 ## 2. Backend layers
 

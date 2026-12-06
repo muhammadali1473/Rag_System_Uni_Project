@@ -16,6 +16,7 @@ from app.services import document_intelligence as di
 from app.services import grok_service
 from app.services.document_processor import process_document
 from app.services.vector_store import get_vector_store
+from app.utils.timefmt import iso
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 logger = logging.getLogger(__name__)
@@ -30,8 +31,8 @@ def doc_summary(d: Document) -> dict:
         "page_count": d.page_count, "word_count": d.word_count, "used_ocr": d.used_ocr,
         "predicted_label": d.predicted_label, "predicted_confidence": d.predicted_confidence,
         "user_label": d.user_label,
-        "created_at": d.created_at.isoformat() if d.created_at else None,
-        "processed_at": d.processed_at.isoformat() if d.processed_at else None,
+        "created_at": iso(d.created_at),
+        "processed_at": iso(d.processed_at),
         "preview": (d.extracted_text or "")[:PREVIEW_CHARS],
     }
 

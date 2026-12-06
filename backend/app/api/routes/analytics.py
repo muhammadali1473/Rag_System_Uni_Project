@@ -11,6 +11,7 @@ from app.database.models import Chunk, ClassificationResult, Conversation, Docum
 from app.machine_learning import classifier
 from app.services import grok_service, ocr_service, web_search_service
 from app.services.vector_store import get_vector_store
+from app.utils.timefmt import iso
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
@@ -51,7 +52,7 @@ def dashboard(db: Session = Depends(get_db)):
         "conversations": db.query(Conversation).count(),
         "messages": db.query(Message).count(),
         "recent_conversations": [{"id": c.id, "title": c.title, "mode": c.mode,
-                                  "updated_at": c.updated_at.isoformat()} for c in recent],
+                                  "updated_at": iso(c.updated_at)} for c in recent],
         "integrations": {"grok": grok_service.is_configured(), "grok_model": s.xai_model,
                          "web_search": web_search_service.is_configured(), "ocr": ocr_service.ocr_status()},
     }
