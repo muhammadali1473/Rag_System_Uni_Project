@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "description": "IntelliRAG - AI-powered research & document intelligence (React frontend + FastAPI backend)",
   "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "start": "start-dev.bat",
     "install:frontend": "npm --prefix frontend install",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:backend": "cd backend && venv\\Scripts\\python -m uvicorn app.main:app --reload --port 8000",
