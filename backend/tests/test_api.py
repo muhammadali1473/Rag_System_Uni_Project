@@ -6,7 +6,7 @@ def test_health(client):
     assert r.status_code == 200
     j = r.json()
     assert j["status"] == "ok" and j["grok_configured"] is False and j["web_search_configured"] is False
-    assert "ocr" in j and j["vector_store"]["backend"] == "FAISS"
+    assert "ocr" in j and j["vector_store"]["backend"] in ("FAISS", "NumPy (FAISS unavailable)")
 
 
 def test_upload_rejects_bad_type_and_empty(client):

@@ -48,3 +48,9 @@ explorer + exports · Matplotlib/Seaborn charts · transformer introspection.
 cd backend
 venv\Scripts\python -m pytest -v
 ```
+
+**Last recorded run (2026-12-06, Windows, Python 3.12):** 54 passed, 2 skipped, 0 failed in 89 s.
+Skipped: the OCR test (Tesseract not installed on that machine) and the live Grok test (runs only if `LIVE_XAI_API_KEY` is set).
+The Grok client tests use a mocked HTTP transport, so they verify request/stream handling, not xAI itself.
+On that machine FAISS's native library was blocked by an OS policy, so the exact NumPy fallback index was used
+(same exact cosine search); `/api/health` reports which backend is active.

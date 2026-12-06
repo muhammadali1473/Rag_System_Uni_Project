@@ -1,42 +1,96 @@
-"""FAISS vector store (IndexFlatIP over L2-normalised vectors == exact cosine search).
+"""Vector store: FAISS (IndexFlatIP over L2-normalised vectors == exact cosine search) with an exact NumPy
+fallback used when the FAISS native library cannot be loaded (e.g. blocked by an OS application-control policy).
 
-Vectors are wrapped in IndexIDMap so each vector id equals the Chunk primary key; deleting a
-document therefore removes exactly its vectors. The index is persisted to disk and can always be
-rebuilt from the embeddings stored in the database.
+Both backends do the same exact inner-product search, so results are identical; only speed differs.
+Vector ids equal Chunk primary keys, so deleting a document removes exactly its vectors. The index is persisted
+and can always be rebuilt from the embeddings stored in the database.
 """
 import logging
 import threading
 from functools import lru_cache
 
-import faiss
 import numpy as np
 
 from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
+try:
+    import faiss  # type: ignore
+
+    HAVE_FAISS = True
+except Exception as exc:  # ImportError or DLL load failure
+    faiss = None
+    HAVE_FAISS = False
+    logger.warning("FAISS unavailable (%s); using exact NumPy index instead.", str(exc)[:120])
+
+
+class _NumpyFlatIP:
+    """Minimal exact inner-product index with the subset of the FAISS API we use."""
+
+    def __init__(self, dim: int):
+        self.d = dim
+        self.ids = np.zeros(0, dtype="int64")
+        self.vecs = np.zeros((0, dim), dtype="float32")
+
+    @property
+    def ntotal(self) -> int:
+        return len(self.ids)
+
+    def add_with_ids(self, vectors: np.ndarray, ids: np.ndarray) -> None:
+        self.vecs = np.vstack([self.vecs, vectors.astype("float32")])
+        self.ids = np.concatenate([self.ids, ids.astype("int64")])
+
+    def remove_ids(self, ids: np.ndarray) -> int:
+        keep = ~np.isin(self.ids, ids)
+        removed = int((~keep).sum())
+        self.ids, self.vecs = self.ids[keep], self.vecs[keep]
+        return removed
+
+    def search(self, q: np.ndarray, k: int):
+        scores = self.vecs @ q.reshape(-1).astype("float32")
+        k = min(k, len(scores))
+        top = np.argpartition(-scores, k - 1)[:k] if k < len(scores) else np.arange(len(scores))
+        top = top[np.argsort(-scores[top])]
+        return scores[top][None, :], self.ids[top][None, :]
+
+    def save(self, path) -> None:
+        np.savez(path, ids=self.ids, vecs=self.vecs)
+
+    @classmethod
+    def load(cls, path) -> "_NumpyFlatIP":
+        z = np.load(path)
+        idx = cls(z["vecs"].shape[1])
+        idx.ids, idx.vecs = z["ids"], z["vecs"]
+        return idx
+
 
 class VectorStore:
-    def __init__(self, dim: int | None = None):
+    def __init__(self):
         self.lock = threading.RLock()
-        self.path = get_settings().index_dir / "chunks.faiss"
-        self.index: faiss.Index | None = None
-        self.dim = dim
+        base = get_settings().index_dir
+        self.path = base / ("chunks.faiss" if HAVE_FAISS else "chunks_numpy.npz")
+        self.index = None
+        self.dim: int | None = None
         if self.path.exists():
             try:
-                self.index = faiss.read_index(str(self.path))
+                self.index = faiss.read_index(str(self.path)) if HAVE_FAISS else _NumpyFlatIP.load(self.path)
                 self.dim = self.index.d
             except Exception as exc:
-                logger.warning("Could not load FAISS index (%s); will rebuild from DB", exc)
+                logger.warning("Could not load vector index (%s); will rebuild from DB", exc)
 
     def _ensure(self, dim: int) -> None:
         if self.index is None or self.index.d != dim:
             self.dim = dim
-            self.index = faiss.IndexIDMap2(faiss.IndexFlatIP(dim))
+            self.index = faiss.IndexIDMap2(faiss.IndexFlatIP(dim)) if HAVE_FAISS else _NumpyFlatIP(dim)
 
     def _save(self) -> None:
-        if self.index is not None:
+        if self.index is None:
+            return
+        if HAVE_FAISS:
             faiss.write_index(self.index, str(self.path))
+        else:
+            self.index.save(self.path)
 
     def add(self, ids: list[int], vectors: np.ndarray) -> None:
         if len(ids) == 0:
@@ -78,9 +132,9 @@ class VectorStore:
             if len(ids):
                 self._ensure(vectors.shape[1])
                 self.index.add_with_ids(np.ascontiguousarray(vectors, dtype="float32"), np.asarray(ids, dtype="int64"))
+                self._save()
             elif self.path.exists():
                 self.path.unlink()
-            self._save()
 
     @property
     def count(self) -> int:
@@ -88,8 +142,9 @@ class VectorStore:
 
     def status(self) -> dict:
         return {
-            "backend": "FAISS",
-            "index_type": "IndexIDMap2(IndexFlatIP) — exact cosine search",
+            "backend": "FAISS" if HAVE_FAISS else "NumPy (FAISS unavailable)",
+            "index_type": ("IndexIDMap2(IndexFlatIP) — exact cosine search" if HAVE_FAISS
+                           else "NumPy flat inner-product — exact cosine search"),
             "vectors": self.count,
             "dimension": self.dim,
             "persisted": self.path.exists(),

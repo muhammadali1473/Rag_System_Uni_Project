@@ -24,19 +24,14 @@ function StatusBadge({ d }) {
 function DocDetail({ id, onClose, onChanged, categories }) {
   const { toast } = useApp()
   const { data: d, loading, error, reload } = useAsync(() => api.document(id), [id])
-  const mlCats = useAsync(api.mlCategories)
   const [tab, setTab] = useState('text')
-  const [cls, setCls] = useState(null)
   const [busy, setBusy] = useState('')
   const [cat, setCat] = useState('')
-  const [label, setLabel] = useState('Machine Learning')
 
   const wrap = (name, fn) => async () => {
     setBusy(name)
     try { await fn() } catch (e) { toast(errMsg(e), 'error') } finally { setBusy('') }
   }
-  const classify = wrap('classify', async () => { setCls(await api.classify({ document_id: id })); onChanged(); reload() })
-  const addLabel = wrap('label', async () => { await api.addLabel({ document_id: id, label }); toast(`Labelled as ${label}. Train the model in the ML Lab.`, 'success'); onChanged(); reload() })
   const saveCat = wrap('cat', async () => { await api.patchDocument(id, { category: cat }); toast('Category updated', 'success'); onChanged(); reload() })
   const reprocess = wrap('re', async () => { await api.reprocess(id); toast('Reprocessing started', 'info'); onChanged(); reload() })
 
@@ -54,26 +49,13 @@ function DocDetail({ id, onClose, onChanged, categories }) {
           <div className="flex flex-wrap gap-2">
             <a className="btn-ghost" href={api.fileUrl(d.id)}><Download size={15} />Download</a>
             <Button icon={RefreshCw} loading={busy === 're'} onClick={reprocess}>Reprocess</Button>
-            <Button icon={ScanText} loading={busy === 'classify'} onClick={classify} disabled={d.status !== 'processed'}>Classify (ML)</Button>
           </div>
 
           <Card className="p-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div><label className="label">Category</label>
-                <div className="flex gap-2"><input className="input" list="cats" defaultValue={d.category} onChange={(e) => setCat(e.target.value)} />
-                  <datalist id="cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
-                  <Button icon={Tag} loading={busy === 'cat'} onClick={saveCat} disabled={!cat}>Save</Button></div></div>
-              <div><label className="label">Training label (for the classifier)</label>
-                <div className="flex gap-2"><Select value={label} onChange={setLabel} options={mlCats.data?.categories || ['Machine Learning']} />
-                  <Button loading={busy === 'label'} onClick={addLabel} disabled={d.status !== 'processed'}>Label</Button></div>
-                {d.user_label && <div className="muted mt-1 text-xs">Current label: {d.user_label}</div>}</div>
-            </div>
-            {(cls || d.predicted_label) && (
-              <div className="mt-3 border-t pt-3" style={{ borderColor: 'var(--line)' }}>
-                <div className="mb-2 text-sm">Predicted: <b>{cls?.label || d.predicted_label}</b> <span className="muted">· confidence {pct(cls?.confidence ?? d.predicted_confidence)}</span></div>
-                {cls && <div className="space-y-2">{Object.entries(cls.probabilities).slice(0, 5).map(([k, v]) => <Bar key={k} label={k} value={v} />)}
-                  <div className="muted text-xs">{cls.algorithm} · trained on {cls.trained_on_samples} samples</div></div>}
-              </div>)}
+            <label className="label">Category</label>
+            <div className="flex gap-2"><input className="input" list="cats" defaultValue={d.category} onChange={(e) => setCat(e.target.value)} />
+              <datalist id="cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+              <Button icon={Tag} loading={busy === 'cat'} onClick={saveCat} disabled={!cat}>Save</Button></div>
           </Card>
 
           <div className="flex gap-1 border-b" style={{ borderColor: 'var(--line)' }}>
@@ -272,20 +254,19 @@ export default function Documents() {
                   <p className="muted mb-3 line-clamp-3 min-h-[3.75rem] text-xs leading-5">{d.status === 'failed' ? d.error : d.preview || 'Waiting for extraction…'}</p>
                   {(d.status === 'processing' || d.status === 'queued') && <Progress value={d.progress} className="mb-2" />}
                   <div className="flex flex-wrap items-center gap-1.5"><StatusBadge d={d} /><Badge className="!bg-slate-500/15 !text-slate-500 dark:!text-slate-300">{d.category}</Badge>
-                    {d.predicted_label && <Badge className="!bg-fuchsia-500/15 !text-fuchsia-500">{d.predicted_label}</Badge>}
                     <button className="ml-auto text-rose-500" onClick={(e) => { e.stopPropagation(); del(d) }}><Trash2 size={15} /></button></div>
                 </motion.div>))}
             </div>
           ) : (
             <Card className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="muted border-b text-left text-xs uppercase" style={{ borderColor: 'var(--line)' }}>{['', 'File', 'Type', 'Category', 'Status', 'Pages', 'Words', 'ML label', 'Size', ''].map((h, i) => <th key={i} className="px-3 py-2">{h}</th>)}</tr></thead>
+                <thead><tr className="muted border-b text-left text-xs uppercase" style={{ borderColor: 'var(--line)' }}>{['', 'File', 'Type', 'Category', 'Status', 'Pages', 'Words', 'Size', ''].map((h, i) => <th key={i} className="px-3 py-2">{h}</th>)}</tr></thead>
                 <tbody>{docs.map((d) => (
                   <tr key={d.id} className="cursor-pointer border-b hover:bg-slate-100/60 dark:hover:bg-white/5" style={{ borderColor: 'var(--line)' }} onClick={() => setOpen(d.id)}>
                     <td className="px-3 py-2" onClick={(e) => { e.stopPropagation(); toggle(d.id) }}>{selected.includes(d.id) ? <CheckSquare size={16} className="text-brand-500" /> : <Square size={16} className="muted" />}</td>
                     <td className="max-w-[260px] truncate px-3 py-2 font-medium">{d.filename}</td><td className="px-3 py-2">{d.file_type}</td><td className="px-3 py-2">{d.category}</td>
                     <td className="px-3 py-2"><StatusBadge d={d} /></td><td className="px-3 py-2 tabular-nums">{d.page_count}</td><td className="px-3 py-2 tabular-nums">{fmtNum(d.word_count)}</td>
-                    <td className="px-3 py-2">{d.predicted_label ? `${d.predicted_label} (${pct(d.predicted_confidence, 0)})` : '—'}</td><td className="px-3 py-2">{fmtBytes(d.size_bytes)}</td>
+                    <td className="px-3 py-2">{fmtBytes(d.size_bytes)}</td>
                     <td className="px-3 py-2"><button className="text-rose-500" onClick={(e) => { e.stopPropagation(); del(d) }}><Trash2 size={15} /></button></td>
                   </tr>))}</tbody>
               </table>

@@ -66,7 +66,7 @@ class Settings(BaseSettings):
     @property
     def normalized_database_url(self) -> str:
         """Render hands out postgres:// URLs; SQLAlchemy + psycopg3 wants postgresql+psycopg://."""
-        url = self.database_url
+        url = self.database_url.strip() or f"sqlite:///{(BASE_DIR / 'data' / 'intellirag.db').as_posix()}"
         if url.startswith("postgres://"):
             url = "postgresql+psycopg://" + url[len("postgres://"):]
         elif url.startswith("postgresql://"):

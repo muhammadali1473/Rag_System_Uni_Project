@@ -11,16 +11,8 @@ import { api } from '../services/api'
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/chat', label: 'New Chat', icon: MessageSquarePlus, newChat: true },
-  { to: '/assistant', label: 'AI Research Assistant', icon: Sparkles },
   { to: '/documents', label: 'My Documents', icon: FileText },
-  { to: '/history', label: 'Research History', icon: History },
-  null,
-  { to: '/data-lab', label: 'Data Science Lab', icon: Database },
-  { to: '/ml-lab', label: 'Machine Learning Lab', icon: FlaskConical },
-  { to: '/dl-lab', label: 'Deep Learning Lab', icon: Network },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  null,
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/history', label: 'History', icon: History },
 ]
 
 export function Logo() {

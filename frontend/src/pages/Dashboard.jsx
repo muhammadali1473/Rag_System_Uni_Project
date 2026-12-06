@@ -34,7 +34,7 @@ export default function Dashboard() {
   return (
     <PageWrap>
       <PageHeader title={<>Welcome to <span className="gradient-text">IntelliRAG</span></>}
-        subtitle="Live statistics from your backend: documents, vector index, ML activity and conversations."
+        subtitle="Live statistics from your backend: documents, search index and conversations."
         actions={<Link to="/documents" className="btn-primary"><Upload size={16} />Upload documents</Link>} />
       <ErrorNote onRetry={reload}>{error}</ErrorNote>
 
@@ -45,8 +45,6 @@ export default function Dashboard() {
         <StatCard loading={L} icon={AlertTriangle} label="Failed" value={fmtNum(d?.failed_documents)} sub="see My Documents for reasons" accent="bg-rose-500/10 text-rose-500" />
         <StatCard loading={L} icon={Cpu} label="Embedding model" value={d?.embedding_model?.split('/').pop()} sub="pretrained · inference only" />
         <StatCard loading={L} icon={Database} label="Vector database" value={d ? `${fmtNum(d.vector_store.vectors)} vectors` : ''} sub={d ? `${d.vector_store.backend} · dim ${d.vector_store.dimension ?? '—'} · ${d.vector_store.status}` : ''} />
-        <StatCard loading={L} icon={Workflow} label="ML activity" value={fmtNum(d?.ml?.classifications_run)} sub={d ? `${d.ml.labelled_examples} labels · ${d.ml.training_runs} training runs` : ''} />
-        <StatCard loading={L} icon={Network} label="Topic clusters" value={fmtNum(Object.keys(d?.topic_clusters || {}).length)} sub="K-Means over chunks" />
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-3">
@@ -80,19 +78,6 @@ export default function Dashboard() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card className="p-4">
-          <div className="mb-3 font-medium">Predicted topics (ML)</div>
-          {Object.keys(d?.ml?.predicted_topics || {}).length ? (
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={toChartData(d.ml.predicted_topics)} layout="vertical">
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--muted)' }} />
-                <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11, fill: 'var(--muted)' }} />
-                <Tooltip {...ChartTooltip} />
-                <RBar dataKey="value" fill="#8b5cf6" radius={[0, 6, 6, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : <Empty icon={Workflow} title="No classifications yet" hint="Label documents, train and classify in the ML Lab." />}
-        </Card>
         <Card className="p-4">
           <div className="mb-3 flex items-center justify-between font-medium">Recent conversations
             <Link to="/history" className="text-xs text-brand-500">View all</Link></div>

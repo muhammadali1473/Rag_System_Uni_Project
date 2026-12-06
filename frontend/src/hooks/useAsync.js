@@ -7,7 +7,8 @@ export function useAsync(fn, deps = [], { immediate = true } = {}) {
   const fnRef = useRef(fn)
   fnRef.current = fn
   const alive = useRef(true)
-  useEffect(() => () => { alive.current = false }, [])
+  // Re-arm on every mount: StrictMode (dev) mounts, cleans up and mounts again.
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
   const reload = useCallback(async (...args) => {
     setState((s) => ({ ...s, loading: true, error: null }))
