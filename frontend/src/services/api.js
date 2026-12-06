@@ -11,6 +11,10 @@ export function errMsg(e) {
   if (typeof d === 'string') return d
   if (d) return JSON.stringify(d)
   if (e?.code === 'ERR_NETWORK') return 'Cannot reach the backend. Is it running on port 8000?'
+  // The dev proxy answers 500/502/503/504 with an empty body when the backend is stopped or restarting.
+  if ([500, 502, 503, 504].includes(e?.response?.status) && !e.response.data?.detail) {
+    return 'The backend is not responding (stopped or restarting). Start it on port 8000 and try again.'
+  }
   return e?.message || 'Unknown error'
 }
 
