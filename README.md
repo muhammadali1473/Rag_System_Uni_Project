@@ -1,0 +1,50 @@
+# IntelliRAG – AI-Powered Research & Document Intelligence
+
+Upload many documents, ask questions with cited answers (Grok + RAG), and explore the ML, DL and data-science
+pipeline behind it in dedicated labs. Python/FastAPI back end, React/Vite front end.
+
+```
+Rag_system/
+├── backend/            FastAPI app (routes, services, rag, machine_learning, deep_learning, data_science, database)
+├── frontend/           React + Vite + Tailwind SPA
+├── docs/               report, architecture, ML/DL explanation, RAG workflow, viva prep, deployment
+└── render.yaml         Render blueprint (backend + Postgres + disk)
+```
+
+## Quick start
+
+```powershell
+cd backend
+python -m venv venv
+venv\Scripts\python -m pip install -r requirements.txt
+copy .env.example .env          # add XAI_API_KEY (Grok) and optionally TAVILY_API_KEY
+venv\Scripts\python -m uvicorn app.main:app --reload     # API docs: http://127.0.0.1:8000/docs
+
+cd ..\frontend
+npm install
+npm run dev                      # http://localhost:5173
+```
+
+Optional: Tesseract OCR (scanned PDFs/images), `python -m spacy download en_core_web_sm` (named entities).
+Without `XAI_API_KEY` everything except answer generation works, and the UI says so clearly.
+
+## Features
+Multi-file upload (PDF, PPT/PPTX, DOC/DOCX, TXT, CSV, XLSX, MD, images) · OCR · sentence-aware chunking ·
+MiniLM embeddings (PyTorch) · FAISS · reranking · streamed cited answers · document / web / combined modes ·
+summaries, comparisons, MCQs, flashcards · TF-IDF + LogReg/NaiveBayes classifier on **your** labels ·
+K-Means topic clusters · similarity · evaluation (accuracy/P/R/F1/confusion matrix) · NumPy lab · Pandas dataset
+explorer + exports · Matplotlib/Seaborn charts · transformer introspection.
+
+## Honesty notes
+* The transformer is **pretrained and used for inference only**.
+* The classifier trains **only on labels you provide**; with too little data it refuses and reports no metrics.
+* Web research is only claimed when Tavily is configured **and** a search actually ran.
+
+## Docs
+`docs/PROJECT_REPORT.md` · `SYSTEM_ARCHITECTURE.md` · `ML_DL_EXPLANATION.md` · `RAG_WORKFLOW.md` · `VIVA_PREPARATION.md` · `DEPLOYMENT.md`
+
+## Tests
+```powershell
+cd backend
+venv\Scripts\python -m pytest -v
+```

@@ -1,0 +1,13 @@
+{
+  "name": "intellirag",
+  "private": true,
+  "version": "1.0.0",
+  "description": "IntelliRAG - AI-powered research & document intelligence (React frontend + FastAPI backend)",
+  "scripts": {
+    "install:frontend": "npm --prefix frontend install",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "cd backend && venv\\Scripts\\python -m uvicorn app.main:app --reload --port 8000",
+    "build:frontend": "npm --prefix frontend run build",
+    "test:backend": "cd backend && venv\\Scripts\\python -m pytest -v"
+  }
+}
