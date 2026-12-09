@@ -1,5 +1,6 @@
 """IntelliRAG - Streamlit front end. Run: streamlit run streamlit_app/app.py"""
 import html
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -13,6 +14,27 @@ STATUS = {"processed": "✅ Ready", "processing": "⏳ Processing", "queued": "�
 SUMMARY_FORMATS = {"paragraph": "Paragraph", "bullets": "Bullet points", "key_points": "Key points", "concepts": "Concepts",
                    "definitions": "Definitions", "topics": "Topics", "research_explanation": "Paper explained", "exam_notes": "Exam notes"}
 QUESTION_KINDS = {"mcq": "Multiple choice", "short": "Short answer", "long": "Long answer", "flashcards": "Flashcards", "exam_notes": "Exam notes"}
+
+ASSETS = Path(__file__).parent / "assets"
+GUIDE_WIDTH = 560  # every guide image uses the same width so they line up on all pages
+GUIDE = {
+    "dashboard": ("Dashboard", "Your overview: how many documents you have, what is ready, and recent chats."),
+    "chat": ("Chat", "Ask a question and get an answer from your documents, the web, or both."),
+    "documents": ("Documents", "Upload files, search them, and open one to read its text and headings."),
+    "history": ("History", "Reopen an old chat or run a web search."),
+}
+
+
+def guide_image(key):
+    title, text = GUIDE[key]
+    if (ASSETS / f"{key}.png").exists():
+        st.image(str(ASSETS / f"{key}.png"), caption=f"{title}: {text}", width=GUIDE_WIDTH)
+
+
+def page_guide(key):
+    with st.expander("How this page works", expanded=False):
+        guide_image(key)
+
 
 ss = st.session_state
 ss.setdefault("page", "Dashboard")
@@ -43,6 +65,11 @@ def sources_panel(sources):
 # ---------------------------------------------------------------- dashboard
 def page_dashboard():
     st.title("Welcome back")
+    with st.expander("Take a quick tour", expanded=False):
+        cols = st.columns(2)
+        for i, key in enumerate(GUIDE):
+            with cols[i % 2]:
+                guide_image(key)
     d = guarded(api.get, "/analytics/dashboard")
     if not d:
         return
@@ -138,6 +165,7 @@ def run_chat(text, regenerate=False):
 
 def page_chat():
     st.title("Chat")
+    page_guide("chat")
     top = st.columns([3, 1])
     ss.mode = top[0].radio("Answer from", list(MODES), format_func=MODES.get, horizontal=True, index=list(MODES).index(ss.mode))
     top[1].button("➕ New chat", on_click=new_chat, use_container_width=True)
@@ -283,6 +311,7 @@ def document_detail(doc_id):
 
 def page_documents():
     st.title("Documents")
+    page_guide("documents")
     with st.expander("Upload", expanded=True):
         c = st.columns([3, 1])
         files = c[0].file_uploader("Drop files here", accept_multiple_files=True, key="doc_up")
@@ -342,6 +371,7 @@ def page_documents():
 # ------------------------------------------------------------------ history
 def page_history():
     st.title("History")
+    page_guide("history")
     left, right = st.columns([3, 2])
     with left:
         st.subheader("Chats")
