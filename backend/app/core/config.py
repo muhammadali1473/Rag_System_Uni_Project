@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     )
 
     # --- Security ---
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origins: str = "http://localhost:8501,http://127.0.0.1:8501"
     rate_limit_per_minute: int = 120
     app_api_key: str = ""  # optional shared secret; if set, clients must send X-API-Key
 

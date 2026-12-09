@@ -3,12 +3,12 @@
 Upload many documents and ask questions with cited answers (RAG + an LLM). The app has four screens: **Dashboard, Chat,
 My Documents (upload) and History**. The ML, deep-learning and data-science modules (classifier, K-Means, similarity,
 embeddings, NumPy/Pandas, charts) live in the backend and are exposed through the REST API (`/docs`) and covered by tests.
-Python/FastAPI back end, React/Vite front end.
+Python/FastAPI back end, Streamlit front end.
 
 ```
 Rag_system/
 ├── backend/            FastAPI app (routes, services, rag, machine_learning, deep_learning, data_science, database)
-├── frontend/           React + Vite + Tailwind SPA
+├── streamlit_app/      Streamlit UI (app.py) + backend API client (api.py)
 ├── docs/               report, architecture, ML/DL explanation, RAG workflow, viva prep, deployment
 └── render.yaml         Render blueprint (backend + Postgres + disk)
 ```
@@ -22,9 +22,9 @@ venv\Scripts\python -m pip install -r requirements.txt
 copy .env.example .env          # add XAI_API_KEY (Grok, or any OpenAI-compatible key such as Groq) and optionally TAVILY_API_KEY
 venv\Scripts\python -m uvicorn app.main:app --reload     # API docs: http://127.0.0.1:8000/docs
 
-cd ..\frontend
-npm install
-npm run dev                      # http://localhost:5173
+cd ..
+backend\venv\Scripts\python -m streamlit run streamlit_app\app.py     # http://localhost:8501
+# or run start-dev.bat to launch backend + app together
 ```
 
 Optional: Tesseract OCR (scanned PDFs/images), `python -m spacy download en_core_web_sm` (named entities).

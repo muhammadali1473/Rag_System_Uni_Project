@@ -88,11 +88,11 @@ Short answers in simple English. Use the files in brackets to show the code.
 
 **37. Why FastAPI?** It is fast, async, has automatic validation (Pydantic) and automatic API docs at `/docs`.
 
-**38. How is streaming done?** Server-Sent Events: the backend forwards Grok's tokens as they arrive; the frontend appends them live.
+**38. How is streaming done?** Server-Sent Events: the backend forwards Grok's tokens as they arrive; the Streamlit app renders them live with `st.write_stream`.
 
-**39. How is the API key protected?** It exists only in the backend `.env`/Render environment. The frontend never sees it.
+**39. How is the API key protected?** It exists only in the backend `.env`/Render environment. The Streamlit app never sees it.
 
-**40. Why Vercel + Render?** Vercel is ideal for static React; the Python backend needs a long-running server with enough RAM and disk for PyTorch, FAISS and uploads, which Render provides.
+**40. Why Streamlit + Render?** Streamlit lets the whole project stay in Python; the backend needs a long-running server with enough RAM and disk for PyTorch, FAISS and uploads, which Render provides.
 
 **41. What happens when a document is deleted?** Its vectors are removed from FAISS, its rows from the database, and the file from disk.
 

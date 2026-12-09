@@ -1,7 +1,5 @@
 """Context ranking: combine dense similarity with a lexical (keyword-overlap) signal, then diversify so
 one document cannot monopolise the context in multi-document questions."""
-import re
-
 from app.data_science.preprocessing import lemmatize, remove_stopwords, tokenize
 
 

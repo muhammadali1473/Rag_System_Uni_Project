@@ -30,7 +30,7 @@ export function Integrations({ d }) {
 
 export const ChartTooltip = {
   contentStyle: { background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, fontSize: 12, color: 'var(--fg)' },
-  cursor: { fill: 'rgba(200,162,76,.08)' },
+  cursor: { fill: 'rgba(132,204,22,.10)' },
 }
 
 export default function Dashboard() {
@@ -60,15 +60,15 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height={230}>
                 <BarChart data={d.uploads_per_day}>
                   <defs>
-                    <linearGradient id="goldbar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#e6d08c" /><stop offset="100%" stopColor="#8f6d26" />
+                    <linearGradient id="limebar" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#bef264" /><stop offset="100%" stopColor="#65a30d" />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="2 6" stroke="var(--line)" vertical={false} />
                   <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--muted)' }} axisLine={false} tickLine={false} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--muted)' }} axisLine={false} tickLine={false} />
                   <Tooltip {...ChartTooltip} />
-                  <RBar dataKey="count" fill="url(#goldbar)" radius={[6, 6, 0, 0]} maxBarSize={56} animationDuration={900} />
+                  <RBar dataKey="count" fill="url(#limebar)" radius={[6, 6, 0, 0]} maxBarSize={56} animationDuration={900} />
                 </BarChart>
               </ResponsiveContainer>
             ) : <Empty icon={Upload} title="No uploads yet" />}

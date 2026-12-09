@@ -1,5 +1,5 @@
 # Render Blueprint: Python FastAPI backend + managed PostgreSQL + persistent disk.
-# The React frontend is deployed separately on Vercel (see docs/DEPLOYMENT.md).
+# The Streamlit app (streamlit_app/) is deployed separately, e.g. Streamlit Community Cloud (see docs/DEPLOYMENT.md).
 databases:
   - name: intellirag-db
     plan: free

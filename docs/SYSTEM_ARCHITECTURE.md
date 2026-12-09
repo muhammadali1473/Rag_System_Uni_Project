@@ -4,9 +4,9 @@
 
 ```
 ┌────────────────────────┐   HTTPS / SSE    ┌──────────────────────────────────────────────┐
-│ React + Vite (Vercel)  │ ───────────────► │ FastAPI backend (Render, Python 3.12)        │
-│ Tailwind, Recharts,    │ ◄─────────────── │                                              │
-│ Framer Motion          │                  │  api/routes ─► services ─► rag / ml / dl / ds │
+│ Streamlit app (Python) │ ───────────────► │ FastAPI backend (Render, Python 3.12)        │
+│ streamlit_app/app.py   │ ◄─────────────── │                                              │
+│ httpx API client       │                  │  api/routes ─► services ─► rag / ml / dl / ds │
 └────────────────────────┘                  │        │            │                         │
         no secrets here                     │        ▼            ▼                         │
                                             │  SQLAlchemy      FAISS index                 │
@@ -65,4 +65,4 @@ File-type allow-list, size cap, sanitised names, CORS allow-list, optional `X-AP
 
 ## 7. Deployment topology
 
-Vercel serves the static React build; Render runs the FastAPI service with a persistent disk (`/var/data`) for uploads, FAISS index and models, and a managed PostgreSQL. See `DEPLOYMENT.md`.
+The Streamlit app runs separately (e.g. Streamlit Community Cloud) and calls the API; Render runs the FastAPI service with a persistent disk (`/var/data`) for uploads, FAISS index and models, and a managed PostgreSQL. See `DEPLOYMENT.md`.

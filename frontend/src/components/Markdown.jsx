@@ -20,7 +20,7 @@ function CodeBlock({ children }) {
   const lang = /language-(\w+)/.exec(el?.className || '')?.[1]
   const text = String(el?.children ?? '').replace(/\n$/, '')
   return (
-    <div className="my-3 overflow-hidden rounded-xl border text-slate-100"  style={{ borderColor: 'var(--line)', background: '#0b0a08' }}>
+    <div className="my-3 overflow-hidden rounded-xl border text-slate-100"  style={{ borderColor: 'var(--line)', background: '#10170f' }}>
       <div className="flex items-center justify-between bg-white/5 px-3 py-1.5 text-xs text-slate-400">
         <span>{lang || 'code'}</span><CopyButton text={text} className="!border-white/10 !text-slate-300" />
       </div>

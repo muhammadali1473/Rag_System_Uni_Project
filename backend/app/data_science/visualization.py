@@ -120,14 +120,3 @@ def cluster_scatter(coords: np.ndarray, labels: list[int], title: str = "K-Means
     ax.set_ylabel("PC 2")
     ax.legend(loc="best", fontsize=8)
     return {"title": title, "image_base64": _to_b64(fig), "library": "matplotlib+seaborn"}
-
-
-def line_xy(x: list, ys: dict[str, list], title: str, xlabel: str, dark: bool = True) -> dict:
-    _style(dark)
-    fig, ax = plt.subplots(figsize=(7, 4))
-    for (name, y), color in zip(ys.items(), PALETTE):
-        ax.plot(x, y, marker="o", label=name, color=color)
-    ax.set_title(title)
-    ax.set_xlabel(xlabel)
-    ax.legend()
-    return {"title": title, "image_base64": _to_b64(fig), "library": "matplotlib"}

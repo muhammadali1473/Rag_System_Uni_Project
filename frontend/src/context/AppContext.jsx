@@ -10,13 +10,13 @@ const COLORS = { success: 'text-emerald-400', error: 'text-rose-400', info: 'tex
 
 export function AppProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem('intellirag-theme') || 'dark' } catch { return 'dark' }
+    try { return localStorage.getItem('intellirag-theme-v2') || 'light' } catch { return 'light' }
   })
   const [toasts, setToasts] = useState([])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
-    try { localStorage.setItem('intellirag-theme', theme) } catch { /* ignore */ }
+    try { localStorage.setItem('intellirag-theme-v2', theme) } catch { /* ignore */ }
   }, [theme])
 
   const dismiss = useCallback((id) => setToasts((t) => t.filter((x) => x.id !== id)), [])

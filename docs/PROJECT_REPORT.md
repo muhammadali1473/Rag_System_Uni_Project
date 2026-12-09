@@ -4,7 +4,7 @@
 ---
 
 ## 1. Introduction
-IntelliRAG is a full-stack application that turns a student's uploaded documents (PDF, PPTX, DOCX, spreadsheets, text, scanned images) into a searchable, question-answering knowledge base. It combines Retrieval-Augmented Generation (RAG), classical Machine Learning (scikit-learn), Deep Learning (PyTorch transformer embeddings), NLP and data-science modules, with a React front end and a Python FastAPI back end.
+IntelliRAG is a full-stack application that turns a student's uploaded documents (PDF, PPTX, DOCX, spreadsheets, text, scanned images) into a searchable, question-answering knowledge base. It combines Retrieval-Augmented Generation (RAG), classical Machine Learning (scikit-learn), Deep Learning (PyTorch transformer embeddings), NLP and data-science modules, with a Streamlit front end and a Python FastAPI back end.
 
 ## 2. Problem Statement
 Course material is scattered over many files in many formats. Keyword search ignores meaning; general chatbots do not know the student's material and may fabricate answers and references. Students need answers that are (a) drawn from their own documents, (b) cited, and (c) transparent about what is and is not known.
@@ -16,7 +16,7 @@ Course material is scattered over many files in many formats. Keyword search ign
 4. Implement real ML (TF-IDF + Logistic Regression / Naive Bayes, K-Means, similarity) with honest evaluation.
 5. Demonstrate Deep Learning (transformer embeddings, semantic search) and explain it correctly.
 6. Use NumPy, Pandas, Matplotlib and Seaborn meaningfully.
-7. Provide a professional UI and a deployable architecture (Vercel + Render).
+7. Provide a professional UI and a deployable architecture (Streamlit + Render).
 
 ## 4. Existing System
 Keyword search (Ctrl+F, file explorer), generic chatbots (no access to private documents, no citations), and "chat with PDF" tools that typically offer a single document, hide their methods and offer no analytics or ML transparency.
@@ -25,7 +25,7 @@ Keyword search (Ctrl+F, file explorer), generic chatbots (no access to private d
 IntelliRAG indexes many documents at once, retrieves by meaning, answers with numbered citations, offers document intelligence (summaries, comparisons, MCQs, flashcards), and provides ML, deep-learning and data-science modules (classification, clustering, similarity, embeddings, statistics, charts) in the back end, reachable through the REST API and verified by tests — all computed from real data. The web UI was deliberately kept simple: Dashboard, Chat, Documents and History.
 
 ## 6. System Architecture
-See `SYSTEM_ARCHITECTURE.md`. React SPA (Vercel) → FastAPI (Render) → SQLAlchemy DB + FAISS index; external calls to Grok and Tavily only from the back end.
+See `SYSTEM_ARCHITECTURE.md`. Streamlit app → FastAPI (Render) → SQLAlchemy DB + FAISS index; external calls to Grok and Tavily only from the back end.
 
 ## 7. Python Libraries
 FastAPI, Uvicorn, Pydantic, SQLAlchemy, NumPy, Pandas, Matplotlib, Seaborn, scikit-learn, PyTorch, Sentence-Transformers, FAISS, NLTK, spaCy, PyMuPDF, python-pptx, python-docx, openpyxl, Pillow, pytesseract, httpx, joblib, pytest. Each has a concrete role (table in `ML_DL_EXPLANATION.md`). LangChain was evaluated and deliberately not used: the pipeline is small enough to implement directly, which is easier to explain and test.
@@ -67,7 +67,7 @@ FAISS `IndexIDMap2(IndexFlatIP)` on L2-normalised vectors (exact cosine search).
 Tables: `documents`, `chunks` (with embedding bytes and cluster id), `conversations`, `messages` (with stored citations), `classification_results`, `training_examples`, `model_runs`. SQLite locally; PostgreSQL in production via `DATABASE_URL`.
 
 ## 20. Implementation
-Back end under `backend/app` (routes, services, rag, machine_learning, deep_learning, data_science, database, core); front end under `frontend/src`. Background processing with FastAPI `BackgroundTasks`; progress is stored on the document row and polled by the UI.
+Back end under `backend/app` (routes, services, rag, machine_learning, deep_learning, data_science, database, core); front end under `streamlit_app`. Background processing with FastAPI `BackgroundTasks`; progress is stored on the document row and polled by the UI.
 
 ## 21. Testing
 `backend/tests` contains tests for PDF/PPTX/DOCX/CSV/XLSX/text extraction, OCR (runs only if Tesseract is installed), preprocessing, chunking, NumPy and Pandas logic, embeddings and FAISS retrieval, reranking, prompt construction, the Grok client (with a mocked transport; a live test runs only if `LIVE_XAI_API_KEY` is set), classification, K-Means, evaluation, visualisation and the REST API. Run: `cd backend && venv\Scripts\python -m pytest -v`.

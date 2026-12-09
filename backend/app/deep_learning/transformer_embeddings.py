@@ -6,7 +6,6 @@ inference only (torch.no_grad, eval mode). We do NOT train or fine-tune any tran
 import numpy as np
 import torch
 
-from app.core.config import get_settings
 from app.services.embedding_service import get_embedding_service
 
 EXPLANATION = {

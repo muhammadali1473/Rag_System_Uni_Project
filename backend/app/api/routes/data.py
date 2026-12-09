@@ -58,8 +58,6 @@ def preprocess(req: PreprocessRequest, db: Session = Depends(get_db)):
 
 @router.get("/visualizations")
 def visualizations(theme: str = Query("dark", pattern="^(dark|light)$"), db: Session = Depends(get_db)):
-    import pandas as pd
-
     dark = theme == "dark"
     ddf, cdf = dfm.documents_df(db), dfm.chunks_df(db, include_text=False)
     figs = []

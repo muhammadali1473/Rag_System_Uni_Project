@@ -68,7 +68,7 @@ function DocDetail({ id, onClose, onChanged, categories }) {
           <div className="flex gap-1 border-b" style={{ borderColor: 'var(--line)' }}>
             {[['text', 'Text'], ['chunks', `Sections (${d.chunks.length})`], ['headings', `Headings (${d.headings.length})`], ['tables', `Tables (${d.tables.length})`], ['meta', 'Details']].map(([k, l]) => (
               <button key={k} onClick={() => setTab(k)} className={cx('relative px-3 py-2 text-sm font-medium transition-colors', tab === k ? 'text-brand-500' : 'muted hover:text-current')}>
-                {l}{tab === k && <motion.span layoutId="doc-tab" className="absolute inset-x-0 -bottom-px h-[2px] bg-brand-500" />}
+                {l}{tab === k && <motion.span layoutId="doc-tab" className="lime-fill absolute inset-x-0 -bottom-px h-[2px]" />}
               </button>))}
           </div>
           {tab === 'text' && <pre className="scroll-thin max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-xl p-4 text-xs leading-6" style={{ background: 'var(--raised)' }}>{d.extracted_text?.slice(0, 20000) || '(no text)'}</pre>}
@@ -178,7 +178,7 @@ function UploadZone({ onUploaded }) {
         onClick={() => inputRef.current?.click()}
         animate={{ scale: drag ? 1.01 : 1 }} transition={{ duration: 0.25, ease: EASE }}
         className={cx('relative cursor-pointer overflow-hidden rounded-2xl border border-dashed p-10 text-center transition-colors duration-300')}
-        style={{ borderColor: drag ? 'rgba(200,162,76,.9)' : 'rgba(200,162,76,.35)', background: drag ? 'rgba(200,162,76,.08)' : 'var(--surface)' }}>
+        style={{ borderColor: drag ? 'rgba(101,163,13,.95)' : 'rgba(132,204,22,.5)', background: drag ? 'rgba(163,230,53,.16)' : 'var(--surface)' }}>
         <input ref={inputRef} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { start(e.target.files); e.target.value = '' }} />
         <motion.div animate={{ y: drag ? -6 : [0, -5, 0] }} transition={drag ? { duration: 0.2 } : { duration: 4, repeat: Infinity, ease: 'easeInOut' }}
           className="mx-auto mb-4 w-fit text-brand-500"><UploadCloud size={34} strokeWidth={1.2} /></motion.div>
@@ -245,8 +245,8 @@ export default function Documents() {
         <Select className="!w-32" value={ftype} onChange={setFtype} options={[{ value: '', label: 'Any type' }, ...types]} />
         <div className="flex rounded-xl border p-0.5" style={{ borderColor: 'var(--line)' }}>
           {[['grid', LayoutGrid], ['table', List]].map(([k, I]) => (
-            <button key={k} onClick={() => setView(k)} aria-label={k} className={cx('relative rounded-[10px] p-1.5 transition-colors', view === k ? 'text-[#1a1408]' : 'muted')}>
-              {view === k && <motion.span layoutId="view-pill" className="absolute inset-0 rounded-[10px] bg-brand-500" />}<I size={16} strokeWidth={1.6} className="relative" /></button>))}
+            <button key={k} onClick={() => setView(k)} aria-label={k} className={cx('relative rounded-[10px] p-1.5 transition-colors', view === k ? 'text-[#142003]' : 'muted')}>
+              {view === k && <motion.span layoutId="view-pill" className="lime-fill absolute inset-0 rounded-[10px]" />}<I size={16} strokeWidth={1.6} className="relative" /></button>))}
         </div>
       </div>
       <ErrorNote onRetry={reload}>{error}</ErrorNote>

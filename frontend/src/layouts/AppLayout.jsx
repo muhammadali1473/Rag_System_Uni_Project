@@ -14,14 +14,14 @@ const NAV = [
 
 export function LogoMark({ size = 34 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true" className="text-[#131a0b] dark:text-[#d9f99d]">
       <defs>
-        <linearGradient id="gold-mark" x1="4" y1="4" x2="28" y2="28">
-          <stop stopColor="#f0dc9c" /><stop offset=".55" stopColor="#c8a24c" /><stop offset="1" stopColor="#8f6d26" />
+        <linearGradient id="lime-mark" x1="4" y1="4" x2="28" y2="28">
+          <stop stopColor="#d9f99d" /><stop offset=".5" stopColor="#a3e635" /><stop offset="1" stopColor="#65a30d" />
         </linearGradient>
       </defs>
-      <path d="M16 2.5 29.5 16 16 29.5 2.5 16z" stroke="url(#gold-mark)" strokeWidth="1.2" />
-      <path d="M16 9l7 7-7 7-7-7z" fill="url(#gold-mark)" />
+      <path d="M16 2.5 29.5 16 16 29.5 2.5 16z" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M16 9l7 7-7 7-7-7z" fill="url(#lime-mark)" />
     </svg>
   )
 }
@@ -58,12 +58,10 @@ function SidebarBody({ onNavigate }) {
                 <>
                   {on && (
                     <motion.span layoutId="nav-active" transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-                      className="absolute inset-0 rounded-xl border bg-brand-500/10" style={{ borderColor: 'rgba(200,162,76,.3)' }}>
-                      <span className="absolute left-0 top-2.5 bottom-2.5 w-[2px] rounded-full bg-brand-500" />
-                    </motion.span>
+                      className="lime-fill absolute inset-0 rounded-xl" style={{ boxShadow: '0 8px 22px -10px rgba(101,163,13,.65)' }} />
                   )}
-                  <n.icon size={17} strokeWidth={1.5} className={`relative transition-colors ${on ? 'text-brand-500' : 'muted group-hover:text-brand-500'}`} />
-                  <span className={`relative transition-colors ${on ? 'text-brand-500' : 'muted group-hover:text-current'}`}>{n.label}</span>
+                  <n.icon size={17} strokeWidth={1.6} className={`relative transition-colors ${on ? 'text-[#142003]' : 'muted group-hover:text-brand-500'}`} />
+                  <span className={`relative transition-colors ${on ? 'font-semibold text-[#142003]' : 'muted group-hover:text-current'}`}>{n.label}</span>
                 </>
               )
             }}
@@ -91,7 +89,7 @@ export default function AppLayout() {
 
   return (
     <div className="relative flex h-full overflow-clip">
-      <div className="orb orb-1" /><div className="orb orb-2" />
+      <div className="spot-top" /><div className="orb orb-1" /><div className="orb orb-2" />
 
       <aside className="relative z-10 hidden w-64 shrink-0 border-r lg:block" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
         <SidebarBody />

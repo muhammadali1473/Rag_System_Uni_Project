@@ -9,8 +9,8 @@ export const timeAgo = (iso) => {
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`
   return `${Math.floor(s / 86400)}d ago`
 }
-// Gold family for charts
-export const CHART_COLORS = ['#c8a24c', '#e6d08c', '#8f6d26', '#f3eee2', '#b08a35', '#a39a86', '#dcc276', '#6e5420', '#d2b05c']
+// Lime family plus calm complementary tones for charts
+export const CHART_COLORS = ['#84cc16', '#14b8a6', '#3f6212', '#a3e635', '#64748b', '#0d9488', '#bef264', '#65a30d', '#bbf7d0']
 export const toChartData = (obj = {}) => Object.entries(obj || {}).map(([name, value]) => ({ name, value }))
 export const STATUS_STYLE = {
   processed: 'bg-emerald-500/12 text-emerald-500', processing: 'bg-brand-500/15 text-brand-500',

@@ -32,7 +32,7 @@ def extract_docx(path: Path) -> ExtractedDocument:
             if level <= 2:
                 sections.append((text, []))
         sections[-1][1].append(text)
-    for t_idx, table in enumerate(d.tables, start=1):
+    for table in d.tables:
         rows = [[c.text.strip() for c in row.cells] for row in table.rows]
         if rows:
             result.tables.append({"page": len(sections), "rows": rows})

@@ -9,7 +9,7 @@ export function Spinner({ size = 16, className }) {
   return <Loader2 size={size} strokeWidth={1.6} className={cx('animate-spin', className)} />
 }
 
-/** Three softly pulsing gold dots, used while the assistant is working. */
+/** Three softly pulsing lime dots, used while the assistant is working. */
 export function Dots() {
   return (
     <span className="inline-flex items-center gap-1.5" aria-label="Working">
@@ -123,8 +123,8 @@ export function Tabs({ tabs, value, onChange }) {
     <div className="scroll-thin mb-5 flex gap-1 overflow-x-auto rounded-xl border p-1" style={{ borderColor: 'var(--line)' }}>
       {tabs.map((t) => (
         <button key={t.id} onClick={() => onChange(t.id)}
-          className={cx('relative flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition', value === t.id ? 'text-[#1a1408]' : 'muted hover:text-current')}>
-          {value === t.id && <motion.span layoutId={`tab-${tabs[0].id}`} className="absolute inset-0 rounded-lg bg-brand-500" />}
+          className={cx('relative flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition', value === t.id ? 'text-[#142003]' : 'muted hover:text-current')}>
+          {value === t.id && <motion.span layoutId={`tab-${tabs[0].id}`} className="lime-fill absolute inset-0 rounded-lg" />}
           <span className="relative flex items-center gap-1.5">{t.icon && <t.icon size={14} strokeWidth={1.6} />}{t.label}</span>
         </button>
       ))}
@@ -161,8 +161,8 @@ export function Drawer({ open, onClose, title, children, width = 'max-w-2xl' }) 
 
 export function Progress({ value, className }) {
   return (
-    <div className={cx('h-1 w-full overflow-hidden rounded-full', className)} style={{ background: 'rgba(200,162,76,.15)' }}>
-      <motion.div className="h-full rounded-full bg-gradient-to-r from-brand-600 to-brand-300" animate={{ width: `${value}%` }} transition={{ ease: EASE, duration: 0.5 }} />
+    <div className={cx('h-1 w-full overflow-hidden rounded-full', className)} style={{ background: 'rgba(132,204,22,.16)' }}>
+      <motion.div className="lime-fill h-full rounded-full" animate={{ width: `${value}%` }} transition={{ ease: EASE, duration: 0.5 }} />
     </div>
   )
 }
@@ -172,8 +172,8 @@ export function Bar({ label, value, max = 1, right }) {
   return (
     <div className="text-sm">
       <div className="mb-1 flex justify-between"><span className="truncate">{label}</span><span className="muted tabular-nums">{right ?? `${(value * 100).toFixed(0)}%`}</span></div>
-      <div className="h-1 overflow-hidden rounded-full" style={{ background: 'rgba(200,162,76,.15)' }}>
-        <motion.div className="h-full rounded-full bg-brand-500" initial={{ width: 0 }} animate={{ width: `${w}%` }} transition={{ duration: 0.8, ease: EASE }} />
+      <div className="h-1 overflow-hidden rounded-full" style={{ background: 'rgba(132,204,22,.16)' }}>
+        <motion.div className="lime-fill h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${w}%` }} transition={{ duration: 0.8, ease: EASE }} />
       </div>
     </div>
   )
