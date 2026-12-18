@@ -5,7 +5,7 @@ My Documents (upload) and History**. The ML, deep-learning and data-science modu
 embeddings, NumPy/Pandas, charts) live in the backend and are exposed through the REST API (`/docs`) and covered by tests.
 Python/FastAPI back end, Streamlit front end.
 
-```         
+```                       
 Rag_system/
 ├── backend/            FastAPI app (routes, services, rag, machine_learning, deep_learning, data_science, database)
 ├── streamlit_app/      Streamlit UI (app.py) + backend API client (api.py)
